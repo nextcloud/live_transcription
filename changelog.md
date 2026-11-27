@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - a partial transcript containing the word "success" failed a language switch @kyteinsky
 - wss:// ASR server URLs always failed to connect @kyteinsky
 - the server waited forever for a mistyped LT_ASR_VAD_MODEL path @kyteinsky
+- a speaker who talked again after a pause of a few seconds often lost the first words, because each endpoint reset the model's state @kyteinsky
 
 
 ## 2.1.3 - 2026-08-19

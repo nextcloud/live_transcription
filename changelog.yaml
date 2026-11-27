@@ -96,6 +96,10 @@ entries:
       authors:
       - kyteinsky
       issue_number:
+    - text: a speaker who talked again after a pause of a few seconds often lost the first words, because each endpoint reset the model's state
+      authors:
+      - kyteinsky
+      issue_number:
 - version: 2.1.3
   release_date: '2026-08-19'
   sections:

@@ -73,6 +73,32 @@ VAD_WINDOW = 512
 # detects audio. See Session.__init__.
 PRE_SPEECH_CHUNKS = 4
 
+# Seconds of decoded audio after which an endpoint resets the stream. An earlier
+# endpoint keeps the stream for the next utterance. reset()
+# sets the encoder caches and the decoder state of this model to their initial
+# values, and from those the first words of the next utterance are often lost:
+# a speaker who pauses for a few seconds starts the next sentence without its
+# first words. On two English recordings sped up 1.5 times, with a 4 s silence
+# before each of 24 sentences, a reset at each endpoint lost 44 leading words,
+# and keeping the stream lost 11. Without the silences, on 60 s of speech, the
+# reset at each endpoint differed from one continuous stream in 3.4 % of words.
+#
+# The kept context can also mislead. When the speech before the pause came from
+# another recording, a 7 s clip that a reset stream transcribed as "the tribal
+# chief then called for" became "the drivers you often called for". In a call
+# a stream carries one participant, so this is the less likely case.
+#
+# The token list grows during the stream and is read for each chunk. Reading it
+# took 0.4 ms after 10 minutes, so the stream must be reset at some point.
+#
+# A kept stream still counts the blanks since its last token, so is_endpoint()
+# stays true until the next token. Each chunk until then gives an empty final,
+# which keeps the gate in use, as after a reset.
+#
+# A final can start with punctuation that continues the previous sentence, as
+# in ", please allow me". The final keeps it, as the model emitted it.
+CONTEXT_SECONDS = 300.0
+
 # todo: test how often partials and finals arrive, are partials even generated?
 # Send a final for the settled part of an utterance after this much audio
 # without a final. Translation uses only finals, and the endpoint rules wait for
@@ -320,7 +346,11 @@ def build_recognizer(model_dir: str) -> sherpa_onnx.OnlineRecognizer:
 		rule2_min_trailing_silence=_env_float("LT_ASR_RULE2_SILENCE", 2.0),
 		# sherpa-onnx fires rule 3 once the utterance length reaches this, and has
 		# no switch to turn the rule off, thus infinity is how -1 disables it.
-		rule3_min_utterance_length=MAX_UTTERANCE_SECONDS if MAX_UTTERANCE_SECONDS != -1 else math.inf,
+		# sherpa-onnx measures this length from the last reset(), and the stream
+		# is reset only after CONTEXT_SECONDS, so add those seconds.
+		rule3_min_utterance_length=(
+			MAX_UTTERANCE_SECONDS + CONTEXT_SECONDS if MAX_UTTERANCE_SECONDS != -1 else math.inf
+		),
 		**paths,  # type: ignore[arg-type]
 	)
 
@@ -478,6 +508,8 @@ class Session:
 		# the seconds of audio since the last final.
 		self.__sent_tokens = 0
 		self.__since_final = 0.0
+		# Seconds of audio decoded since the stream was created or reset.
+		self.__since_reset = 0.0
 		self.__language = DETECT_LANGUAGE
 		self.__sample_rate = 48000
 
@@ -501,6 +533,7 @@ class Session:
 		self.__pre_speech.clear()
 		self.__sent_tokens = 0
 		self.__since_final = 0.0
+		self.__since_reset = 0.0
 
 		# The VAD needs audio at exactly ENGINE_RATE. An integer ratio covers
 		# what WebRTC sends: 48 kHz, or 16 kHz.
@@ -582,9 +615,11 @@ class Session:
 		while self.__pre_speech:
 			replay = self.__pre_speech.popleft()
 			self.__since_final += replay.size / self.__sample_rate
+			self.__since_reset += replay.size / self.__sample_rate
 			self.__stream.accept_waveform(self.__sample_rate, replay)
 		self.__stream.accept_waveform(self.__sample_rate, pcm)
 		self.__since_final += pcm.size / self.__sample_rate
+		self.__since_reset += pcm.size / self.__sample_rate
 		return self.__stream
 
 	def __collect(self, decoded: bool) -> tuple[str, bool]:
@@ -593,19 +628,24 @@ class Session:
 			return "", False
 
 		# Read the result before reset(), because reset() clears it. Join the
-		# tokens instead of reading .text, because an early final cuts at a token
-		# index. Both give the same text, because no inverse text normalisation
-		# or homophone replacer is configured.
+		# tokens instead of reading .text, because finals cut at a token index.
+		# Both give the same text, because no inverse text normalisation or
+		# homophone replacer is configured.
 		tokens = self.__recognizer.get_result_all(self.__stream).tokens
 		if self.__recognizer.is_endpoint(self.__stream):
-			# reset() and not a new stream, because reset() keeps the feature
-			# extractor, which carries the acoustic context across the endpoint.
-			# On 90 s of speech, compared with one continuous stream, reset()
-			# diverged by 4.90 % and a new stream for each utterance by 6.53 %.
-			self.__recognizer.reset(self.__stream)
-			self.__between_utterances = True
 			text = "".join(tokens[self.__sent_tokens:])
-			self.__sent_tokens = 0
+			if self.__since_reset >= CONTEXT_SECONDS:
+				# reset() and not a new stream, because reset() keeps the feature
+				# extractor. On 90 s of speech, compared with one continuous stream,
+				# reset() diverged by 4.90 % and a new stream by 6.53 %.
+				self.__recognizer.reset(self.__stream)
+				self.__sent_tokens = 0
+				self.__since_reset = 0.0
+			else:
+				# Keep the stream, see CONTEXT_SECONDS. The next final starts after
+				# these tokens.
+				self.__sent_tokens = len(tokens)
+			self.__between_utterances = True
 			self.__since_final = 0.0
 			return text, True
 		self.__between_utterances = False

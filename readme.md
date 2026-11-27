@@ -154,6 +154,13 @@ the recognizer, so the model still hears the attack of the first syllable. That 
 because silero is causal and needs roughly one and a half windows of speech before it
 triggers, so the chunk that first tests positive already starts mid-word.
 
+An endpoint does not reset the model's state, because the model often lost the first
+words of a sentence that started from a reset state. A speaker who resumes after a
+pause continues the same stream, and the stream is reset at the first endpoint after
+5 minutes of decoded audio. On two English recordings sped up 1.5 times, with a 4 s
+silence before each of 24 sentences, a reset at each endpoint lost 44 leading words,
+and keeping the stream lost 11.
+
 **Stability**
 
 Memory settles rather than creeping. In a 20-minute soak with 8 connected
