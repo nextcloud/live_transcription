@@ -226,8 +226,8 @@ image is larger, because the CUDA runtime and cuDNN alone are over a gigabyte.
 CPU-only, and asking a CPU wheel for the CUDA provider falls back to the CPU
 silently rather than failing. The CUDA image therefore installs the CUDA wheel
 that upstream publishes at <https://k2-fsa.github.io/sherpa/onnx/cuda.html>.
-`SHERPA_ONNX_VERSION` selects the release. When you change it, also change the
-pin in `requirements.txt`, and set `SHERPA_ONNX_CUDA_ORT_VERSION` to the
+The `sherpa-onnx` pin in `requirements.txt` selects the release for both images.
+When you change it, set `SHERPA_ONNX_CUDA_ORT_VERSION` in the Dockerfile to the
 onnxruntime version in the new wheel's file name.
 
 **Why the `cudnn-` tags.** The CUDA execution provider links against

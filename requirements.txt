@@ -13,6 +13,7 @@ srt
 # no pypi release since a long time
 supervisor @ git+https://github.com/Supervisor/supervisor.git@7b4190831a5162f5b26a72a039770ad4dfb5f6a2
 uvicorn
-# Keep in step with SHERPA_ONNX_VERSION in the Dockerfile.
+# The CPU and the CUDA image both install this version. Keep the exact pin: the
+# CUDA image builds its wheel URL from it.
 sherpa-onnx==2.0.3
 websockets

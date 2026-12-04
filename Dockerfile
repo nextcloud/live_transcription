@@ -4,8 +4,6 @@
 ARG DEBIAN_VERSION=13
 ARG CUDA_VERSION=12.8.1
 ARG UBUNTU_VERSION=24.04
-# Keep in step with the sherpa-onnx pin in requirements.txt.
-ARG SHERPA_ONNX_VERSION=2.0.3
 
 ARG BASE_IMAGE=debian:${DEBIAN_VERSION}-slim
 # The CUDA execution provider links against cuDNN, and only the `cudnn-` image
@@ -66,12 +64,10 @@ HEALTHCHECK --interval=20s --timeout=2s --retries=300 CMD /healthcheck.sh
 # CUDA runtime
 # ============================================================
 FROM ${CUDA_RUNTIME_IMAGE} AS runtime-cuda
-ARG SHERPA_ONNX_VERSION
 # The onnxruntime version in the CUDA wheel's file name. It changes with each
 # sherpa-onnx release, so https://k2-fsa.github.io/sherpa/onnx/cuda.html should be
-# checked when SHERPA_ONNX_VERSION is updated.
+# checked when the sherpa-onnx pin in requirements.txt is updated.
 ARG SHERPA_ONNX_CUDA_ORT_VERSION=1.28.2
-ARG SHERPA_ONNX_CUDA_WHEEL=https://huggingface.co/csukuangfj2/sherpa-onnx-wheels/resolve/main/cuda/${SHERPA_ONNX_VERSION}/sherpa_onnx-${SHERPA_ONNX_VERSION}+cuda12.cudnn9.onnxruntime${SHERPA_ONNX_CUDA_ORT_VERSION}-cp313-cp313-linux_x86_64.whl
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG TZ=Etc/UTC
@@ -104,8 +100,13 @@ RUN /tmp/install_frpc.sh && rm /tmp/install_frpc.sh
 RUN python3 -m venv /venv
 
 COPY requirements.txt /
+# The CUDA wheel takes its version from the sherpa-onnx pin in requirements.txt,
+# so that the CPU and the CUDA image run the same release.
 RUN --mount=type=cache,target=/root/.cache/pip \
-    /venv/bin/python3 -m pip install --root-user-action=ignore "${SHERPA_ONNX_CUDA_WHEEL}" \
+    version="$(sed -n 's/^sherpa-onnx==\([0-9][0-9.]*\)$/\1/p' requirements.txt)" \
+    && { [ -n "${version}" ] || { echo "requirements.txt must pin sherpa-onnx==<version>" >&2; exit 1; }; } \
+    && /venv/bin/python3 -m pip install --root-user-action=ignore \
+        "https://huggingface.co/csukuangfj2/sherpa-onnx-wheels/resolve/main/cuda/${version}/sherpa_onnx-${version}+cuda12.cudnn9.onnxruntime${SHERPA_ONNX_CUDA_ORT_VERSION}-cp313-cp313-linux_x86_64.whl" \
     && sed -i '/^sherpa-onnx==/d' requirements.txt \
     && /venv/bin/python3 -m pip install --root-user-action=ignore -r requirements.txt \
     && rm requirements.txt
