@@ -97,7 +97,7 @@ PRE_SPEECH_CHUNKS = 4
 #
 # A final can start with punctuation that continues the previous sentence, as
 # in ", please allow me". The final keeps it, as the model emitted it.
-CONTEXT_SECONDS = 300.0
+CONTEXT_RESET_SECONDS = 300.0
 
 # todo: test how often partials and finals arrive, are partials even generated?
 # Send a final for the settled part of an utterance after this much audio
@@ -346,10 +346,9 @@ def build_recognizer(model_dir: str) -> sherpa_onnx.OnlineRecognizer:
 		rule2_min_trailing_silence=_env_float("LT_ASR_RULE2_SILENCE", 2.0),
 		# sherpa-onnx fires rule 3 once the utterance length reaches this, and has
 		# no switch to turn the rule off, thus infinity is how -1 disables it.
-		# sherpa-onnx measures this length from the last reset(), and the stream
-		# is reset only after CONTEXT_SECONDS, so add those seconds.
+		# sherpa-onnx measures this length from the last reset()
 		rule3_min_utterance_length=(
-			MAX_UTTERANCE_SECONDS + CONTEXT_SECONDS if MAX_UTTERANCE_SECONDS != -1 else math.inf
+			MAX_UTTERANCE_SECONDS if MAX_UTTERANCE_SECONDS != -1 else math.inf
 		),
 		**paths,  # type: ignore[arg-type]
 	)
@@ -634,7 +633,7 @@ class Session:
 		tokens = self.__recognizer.get_result_all(self.__stream).tokens
 		if self.__recognizer.is_endpoint(self.__stream):
 			text = "".join(tokens[self.__sent_tokens:])
-			if self.__since_reset >= CONTEXT_SECONDS:
+			if self.__since_reset >= CONTEXT_RESET_SECONDS:
 				# reset() and not a new stream, because reset() keeps the feature
 				# extractor. On 90 s of speech, compared with one continuous stream,
 				# reset() diverged by 4.90 % and a new stream by 6.53 %.
