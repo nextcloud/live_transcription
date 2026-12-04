@@ -5,14 +5,15 @@ ARG DEBIAN_VERSION=13
 ARG CUDA_VERSION=12.8.1
 ARG UBUNTU_VERSION=24.04
 # Keep in step with the sherpa-onnx pin in requirements.txt.
-ARG SHERPA_ONNX_VERSION=1.13.8
+ARG SHERPA_ONNX_VERSION=2.0.3
 
 ARG BASE_IMAGE=debian:${DEBIAN_VERSION}-slim
 # The CUDA execution provider links against cuDNN, and only the `cudnn-` image
 # tags have libcudnn.so.9. CUDA 12.8 is the oldest runtime with all the
-# libcudart symbols that the 1.13.8 CUDA wheel uses (12.4 to 12.6 do not have
-# cudaLibraryLoadData and three others). With an older runtime, the server
-# silently uses the CPU.
+# libcudart symbols that the CUDA wheel's onnxruntime CUDA provider uses (12.4
+# to 12.6 do not have cudaLibraryLoadData and three others). The 1.13.8 and
+# 2.0.3 wheels ship the same libonnxruntime_providers_cuda.so. With an older
+# runtime, the server silently uses the CPU.
 ARG CUDA_RUNTIME_IMAGE=nvidia/cuda:${CUDA_VERSION}-cudnn-runtime-ubuntu${UBUNTU_VERSION}
 
 # ============================================================

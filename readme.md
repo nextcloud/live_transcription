@@ -233,9 +233,10 @@ onnxruntime version in the new wheel's file name.
 **Why the `cudnn-` tags.** The CUDA execution provider links against
 `libcudnn.so.9`, which the plain `devel` and `runtime` CUDA images do not carry.
 Only the `cudnn-` flavours ship it. The base is CUDA 12.8, because 12.4 to 12.6
-lack symbols that the 1.13.8 wheel imports from `libcudart`. With a base that is
-too old or lacks cuDNN, the provider fails to load at runtime and the server
-falls back to the CPU, which looks like a GPU that is simply slow.
+lack symbols that the wheel's onnxruntime CUDA provider imports from
+`libcudart`. With a base that is too old or lacks cuDNN, the provider fails to
+load at runtime and the server falls back to the CPU, which looks like a GPU
+that is simply slow.
 
 Run the CUDA image with the NVIDIA container runtime, for example
 `docker run --gpus all`, and set `COMPUTE_DEVICE=cuda`. The host needs only the

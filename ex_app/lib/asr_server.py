@@ -630,6 +630,16 @@ class Session:
 		# tokens instead of reading .text, because finals cut at a token index.
 		# Both give the same text, because no inverse text normalisation or
 		# homophone replacer is configured.
+		#
+		# Since sherpa-onnx 2.0.2, the result drops a punctuation mark that starts
+		# the text since the last reset(), from .text and from the first token,
+		# and drops that token if nothing is left of it. Greedy search only
+		# appends tokens, so each read drops the same mark, the token list still
+		# only grows, and __sent_tokens stays valid. A kept stream does not drop
+		# the punctuation that starts a later utterance, as in ", please allow
+		# me", because that is not the start of the text. Only the first final
+		# of a stream or after reset() can lose a mark, and of 550 new streams,
+		# started every 0.16 s in a 90 s English recording, none began with one.
 		tokens = self.__recognizer.get_result_all(self.__stream).tokens
 		if self.__recognizer.is_endpoint(self.__stream):
 			text = "".join(tokens[self.__sent_tokens:])
