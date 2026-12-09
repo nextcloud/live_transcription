@@ -1365,15 +1365,13 @@ class SpreedClient:
 
 				is_current_pc = False
 				if weakself():
-					async with weakself().peer_connection_lock:
-						entry = weakself().peer_connections.get(spkr_sid)
-
 					async with weakself().transcriber_lock:
-						# Register only for the speaker's current peer connection. The speaker can be
-						# released, or close() can run, while this transcriber connects, and a
-						# transcriber of a peer connection that is no longer the speaker's would never be
-						# shut down. A release removes the entry before it takes this lock, so either
-						# it finds this transcriber here, or this check fails.
+						# Register only for the speaker's current peer connection. release_peer_connection()
+						# or close() can run while this transcriber connects. Both remove the entry from
+						# peer_connections before they take transcriber_lock to shut down the speaker's
+						# transcriber. So either the entry is already gone here and this check fails, or
+						# they find this transcriber registered and shut it down.
+						entry = weakself().peer_connections.get(spkr_sid)
 						is_current_pc = entry is not None and entry.pc is pc and is_live(pc)
 						if is_current_pc:
 							# A renegotiated track replaces the speaker's transcriber. Stop the old one,
