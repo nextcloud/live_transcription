@@ -856,7 +856,7 @@ async def start():
 
 	# PCM compresses only to 0.76 of its size, and deflate uses CPU on the event
 	# loop. An external client can offer permessage-deflate, so refuse it here.
-	async with ws.serve(handler, interface, port, max_size=None, compression=None):
+	async with ws.serve(handler, interface, port, compression=None):
 		LOGGER.info(
 			"ASR server listening on ws://%s:%d (%d workers, %d threads per decode)",
 			interface, port, workers, ASR_PER_STREAM_THREADS,
