@@ -58,7 +58,7 @@ chunk size, or other languages.
 | RAM | 12 GB |
 | Model | `nemotron-3.5-asr-streaming-0.6b`, int8 ONNX, 320 ms chunk (the default) |
 | `LT_MAX_WORKERS` | 4 (the default: one per core) |
-| `LT_ASR_THREADS` | 1 (the default) |
+| Threads per decode | 1 |
 | Voice activity detection | on (the default) |
 | Audio | 48 kHz mono, 320 ms per chunk, as the app sends it |
 
@@ -124,14 +124,13 @@ the cores instead of batching. With 16 speakers, 8 lanes fell 6.7 s behind where
 Nothing is refused. Every speaker who connects is transcribed, and past what the
 host can carry they all fall behind together rather than some being turned away.
 
-`LT_ASR_THREADS` is the other half of that budget, and it is the one worth leaving
-alone. It sets how many threads decode a *single* chunk, so the two multiply: the
-old default of one thread per core gave 16 threads per decode on a 16-thread host,
-and 16 of those in flight. A 320 ms chunk is too small to divide profitably, and
-the threads spend the difference spinning rather than working. Measured with four
-speakers on this host, raising it from 1 to 4 cost 28.1 CPU seconds instead of 12.8
-and pushed p95 from 210 ms to 384 ms, so it is slower *and* dearer in both
-directions.
+Each lane decodes a chunk with a single thread, and this is not configurable. More
+threads per decode multiply with the lanes: one thread per core gave 16 threads per
+decode on a 16-thread host, and 16 of those in flight. A 320 ms chunk is too small to
+divide profitably, and the threads spend the difference spinning rather than working.
+Measured with four speakers on this host, 4 threads per decode instead of 1 cost
+28.1 CPU seconds instead of 12.8 and pushed p95 from 210 ms to 384 ms, so it is
+slower *and* dearer in both directions.
 
 **Why idle participants are cheap**
 
@@ -201,8 +200,10 @@ the next major release.
 
 `example.env` contains all the environment variables needed to run the app. You can copy it to `.env` and change the values as needed.
 The description of each deploy-time variable other than AppAPI variables is in the `appinfo/info.xml` file.
-The VAD tuning variables are described in the voice activity detection section above,
-and `COMPUTE_DEVICE` in the image variants section below.
+That includes the VAD tuning variables, which are also explained in the voice activity
+detection section above, and the optional `LT_ASR_MODEL_DIR`, `LT_ASR_VAD_MODEL` and
+`LT_LOG_LEVEL` of the internal speech recognition server.
+`COMPUTE_DEVICE` is described in the image variants section below.
 
 ### Image variants
 

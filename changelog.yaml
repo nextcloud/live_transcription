@@ -52,7 +52,7 @@ entries:
       authors:
       - kyteinsky
       issue_number:
-    - text: LT_ASR_THREADS and LT_ASR_DISABLE_VAD settings
+    - text: LT_ASR_DISABLE_VAD, LT_ASR_VAD_THRESHOLD, LT_ASR_VAD_MIN_SILENCE, LT_ASR_MODEL_DIR, LT_ASR_VAD_MODEL and LT_LOG_LEVEL settings
       authors:
       - kyteinsky
       issue_number:

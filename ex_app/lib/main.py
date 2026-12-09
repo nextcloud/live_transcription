@@ -59,19 +59,21 @@ LOGGER_CONFIG_NAME = "../../logger_config.yaml"
 LOGGER = logging.getLogger("lt")
 SERVICE: Application
 ENABLED = Event()
-MODELS_TO_FETCH: dict[str, dict] = {
+MODELS_TO_FETCH: dict[str, dict] = {}
+# A model supplied with LT_ASR_MODEL_DIR or LT_ASR_VAD_MODEL replaces the
+# default one, so the default is not downloaded.
+if not os.environ.get("LT_ASR_MODEL_DIR"):
 	# one multilingual model covers every supported language
-	MODEL_REPO: {
+	MODELS_TO_FETCH[MODEL_REPO] = {
 		"local_dir": os.path.join(persistent_storage(), MODEL_DIR_NAME),
 		"revision": MODEL_REVISION,
 		"allow_patterns": sorted({name for files in MODEL_FILES_PATTERNS.values() for name in files.values()}),
-	},
-	VAD_MODEL_URL: {
+	}
+if not os.environ.get("LT_ASR_VAD_MODEL"):
+	MODELS_TO_FETCH[VAD_MODEL_URL] = {
 		"save_path": os.path.join(persistent_storage(), VAD_MODEL_NAME),
 		"max_retries": 5,
-	},
-}
-# todo: declarative settings for language override and model download
+	}
 
 
 @asynccontextmanager

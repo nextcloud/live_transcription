@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - batched decoding of concurrent speakers, one lane per core @kyteinsky
 - final text every 10 s during long speech, so translation does not wait for a pause @kyteinsky
 - CUDA image built on the upstream sherpa-onnx CUDA wheel @kyteinsky
-- LT_ASR_THREADS and LT_ASR_DISABLE_VAD settings @kyteinsky
+- LT_ASR_DISABLE_VAD, LT_ASR_VAD_THRESHOLD, LT_ASR_VAD_MIN_SILENCE, LT_ASR_MODEL_DIR, LT_ASR_VAD_MODEL and LT_LOG_LEVEL settings @kyteinsky
 
 ### Changed
 - BREAKING: LT_VOSK_SERVER_URL and LT_DISABLE_INTERNAL_VOSK are renamed to LT_ASR_SERVER_URL and LT_DISABLE_INTERNAL_ASR. The old names still work when the new ones are unset, with a deprecation warning, and will be removed in the next major release @kyteinsky
