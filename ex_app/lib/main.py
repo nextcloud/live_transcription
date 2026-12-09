@@ -5,6 +5,7 @@
 
 import logging
 import os
+import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Event
@@ -76,9 +77,32 @@ if not os.environ.get("LT_ASR_VAD_MODEL"):
 	}
 
 
+def remove_vosk_models() -> None:
+	"""Delete the Vosk models that versions before 3.0.0 downloaded.
+
+	Those versions downloaded the Nextcloud-AI/vosk-models repo into the root of
+	the persistent storage: a vosk-model-* folder per language, the repo's
+	README.md and .gitattributes, and the download metadata in .cache/huggingface.
+	"""
+	storage = Path(persistent_storage())
+	models = list(storage.glob("vosk-model-*"))
+	if not models:
+		return
+	for path in [*models, storage / ".cache" / "huggingface", storage / "README.md", storage / ".gitattributes"]:
+		try:
+			if path.is_dir():
+				shutil.rmtree(path)
+			elif path.exists():
+				path.unlink()
+		except OSError as e:
+			LOGGER.warning("Could not delete %s of the old Vosk models", path, exc_info=e)
+	LOGGER.warning("Deleted the old Vosk models from %s", storage)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 	global SERVICE
+	remove_vosk_models()
 	set_handlers(app, enabled_handler, models_to_fetch=MODELS_TO_FETCH)
 	SERVICE = Application()
 	nc = NextcloudApp()

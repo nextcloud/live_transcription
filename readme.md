@@ -16,6 +16,12 @@ The installation steps can be found here: https://docs.nextcloud.com/server/late
 > [!IMPORTANT]
 > Environment variables "LT_HPB_URL" and "LT_INTERNAL_SECRET" are required to be set in "Deploy Options" near the "Deploy and Enable" button before the install.
 
+### Upgrade from a version before 3.0.0
+
+Versions before 3.0.0 used Vosk and downloaded 6.3 GB of Vosk models into the app's
+persistent storage. On its first start, 3.0.0 deletes them: the `vosk-model-*` folders,
+and the `README.md`, `.gitattributes` and `.cache/huggingface` that came with them.
+
 ### Using an external speech recognition server
 
 Set `LT_DISABLE_INTERNAL_ASR=true` and point `LT_ASR_SERVER_URL` at your own server.
