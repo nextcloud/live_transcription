@@ -77,22 +77,30 @@ class Transcriber:
 					if perf_counter() + ASR_CONNECT_RETRY_INTERVAL >= deadline:
 						raise
 					await asyncio.sleep(ASR_CONNECT_RETRY_INTERVAL)
-			await self.__asrcon.send(
-				json.dumps({
-					"config": {
-						"sample_rate": 48000,
-						"language": self.__language,
-					}
-				})
-			)
 
 			try:
+				await self.__asrcon.send(
+					json.dumps({
+						"config": {
+							"sample_rate": 48000,
+							"language": self.__language,
+						}
+					})
+				)
 				await self.__await_config_ack(self.__language)
 			except BaseException:
-				with suppress(Exception):
-					await self.__asrcon.close()
-				self.__asrcon = None
+				await self.__close_asrcon()
 				raise
+
+	async def __close_asrcon(self) -> None:
+		"""Close the ASR connection and forget it, even if closing fails.
+
+		The caller holds __asrcon_lock.
+		"""
+		asrcon, self.__asrcon = self.__asrcon, None
+		if asrcon is not None:
+			with suppress(Exception):
+				await asrcon.close()
 
 	async def __await_config_ack(self, language: str) -> None:
 		"""Read replies until the reply to a config message, and raise if it does not report success.
@@ -155,10 +163,7 @@ class Transcriber:
 			# WS connected but the audio task to receive and transcribe the stream was never started
 			# close the WS connection here since the audio task will not
 			async with self.__asrcon_lock:
-				if self.__asrcon:
-					with suppress(Exception):
-						await self.__asrcon.close()
-					self.__asrcon = None
+				await self.__close_asrcon()
 		self.audio_task = None
 
 	def __done_cb(self, stream: AudioStream, future: asyncio.Future):
@@ -332,6 +337,4 @@ class Transcriber:
 					})
 					with suppress(Exception):
 						await self.__asrcon.send('{"eof" : 1}')
-					with suppress(Exception):
-						await self.__asrcon.close()
-						self.__asrcon = None
+				await self.__close_asrcon()
