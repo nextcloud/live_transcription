@@ -19,8 +19,8 @@ release_agent:
   - author: "^dependabot\\[bot\\]$"
   - message: "^chore\\(changelog\\):"
 entries:
-- version: 3.0.0
-  release_date: '2026-10-23'
+- version: Unreleased
+  release_date: '2026-12-09'
   sections:
   - name: Added
     items:
