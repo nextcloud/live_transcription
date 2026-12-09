@@ -36,6 +36,10 @@ entries:
       authors:
       - kyteinsky
       issue_number:
+    - text: el, he, lt, lv, mt, nn, sl and th, with a lower accuracy, because the model needs fine-tuning for them
+      authors:
+      - kyteinsky
+      issue_number:
     - text: voice activity detection with silero v6.2.3, so silent participants cost almost no CPU
       authors:
       - kyteinsky

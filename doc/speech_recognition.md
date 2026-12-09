@@ -10,7 +10,7 @@ Transcription runs on [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with
 NVIDIA's [nemotron-3.5-asr-streaming-0.6b](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b),
 a cache-aware FastConformer transducer that emits text while the speaker is still
 talking. One 651 MB model covers all 28 supported languages, four of them in two
-regions, and writes punctuation
+regions, plus eight languages with a lower accuracy, and writes punctuation
 and capital letters. The app downloads it on first start into its persistent storage,
 together with a 1.3 MB [silero VAD](https://github.com/snakers4/silero-vad) v6.
 
@@ -21,6 +21,13 @@ The supported languages are Arabic, Bulgarian, Chinese, Croatian, Czech, Danish,
 English, Estonian, Finnish, French, German, Hindi, Hungarian, Italian, Japanese,
 Korean, Norwegian, Polish, Portuguese, Romanian, Russian, Slovak, Spanish, Swedish,
 Turkish, Ukrainian, Vietnamese.
+
+Greek (`el`), Hebrew (`he`), Latvian (`lv`), Lithuanian (`lt`), Maltese (`mt`),
+Norwegian Nynorsk (`nn`), Slovenian (`sl`) and Thai (`th`) are offered as well, with a
+**lower accuracy**. NVIDIA lists them as adaptation-ready: the model has a prompt for
+them, but they need fine-tuning for full transcription. Expect more errors and missed
+words than in the languages above, and test them before you rely on them.
+
 English, French, Portuguese and Spanish also come in a second region: `en_GB`, `fr_CA`,
 `pt_BR` and `es_US`. The bare ids keep their previous meaning, which is US English,
 France French, European Portuguese and Spain Spanish. Translation sends a regional id
