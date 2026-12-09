@@ -177,27 +177,36 @@ class Transcriber:
 		self.audio_task = None
 
 	async def set_language(self, language: str) -> None:
-		if not self.__asrcon:
-			raise ASRException("ASR connection is not established, cannot switch language")
-		if self.__language == language:
-			LOGGER.debug("Language is already set to %s, no need to switch", LANGUAGE_MAP[language].name, extra={
-				"language": language,
-				"session_id": self.__session_id,
-				"tag": "asr",
-			})
-			return
-
-		LOGGER.info("Switching ASR language from %s to %s",
-			LANGUAGE_MAP[self.__language].name, LANGUAGE_MAP[language].name,
-			extra={
-				"session_id": self.__session_id,
-				"tag": "asr",
-			},
-		)
+		"""Switch the ASR language. Without an ASR connection there is nothing to switch."""
 
 		# extend lock over the whole language switch process to avoid
 		# sending transcripts with the old language attached
 		async with self.__asrcon_lock:
+			# The audio task closes the connection when it ends, so a connection seen before
+			# taking __asrcon_lock can be gone after it is held, check it under the lock.
+			if self.__asrcon is None:
+				LOGGER.debug("No ASR connection, not switching language to %s", LANGUAGE_MAP[language].name, extra={
+					"language": language,
+					"session_id": self.__session_id,
+					"tag": "asr",
+				})
+				return
+			if self.__language == language:
+				LOGGER.debug("Language is already set to %s, no need to switch", LANGUAGE_MAP[language].name, extra={
+					"language": language,
+					"session_id": self.__session_id,
+					"tag": "asr",
+				})
+				return
+
+			LOGGER.info("Switching ASR language from %s to %s",
+				LANGUAGE_MAP[self.__language].name, LANGUAGE_MAP[language].name,
+				extra={
+					"session_id": self.__session_id,
+					"tag": "asr",
+				},
+			)
+
 			await self.__asrcon.send(
 				json.dumps({
 					"config": {
