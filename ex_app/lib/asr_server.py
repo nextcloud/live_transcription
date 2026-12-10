@@ -335,13 +335,8 @@ def build_recognizer(model_dir: str) -> sherpa_onnx.OnlineRecognizer:
 	)
 
 
-def build_vad(vad_model: str) -> sherpa_onnx.VoiceActivityDetector | None:
+def build_vad(vad_model: str) -> sherpa_onnx.VoiceActivityDetector:
 	"""Build one speaker's VAD. start() has already waited for the model file."""
-	if os.environ.get("LT_ASR_DISABLE_VAD", "false").lower() in ("1", "true"):
-		LOGGER.warning(
-			"VAD disabled: every silent participant will cost nearly as much CPU as a speaking one"
-		)
-		return None
 
 	config = sherpa_onnx.VadModelConfig()
 	config.silero_vad.model = vad_model
@@ -459,13 +454,14 @@ class Session:
 		self,
 		recognizer: sherpa_onnx.OnlineRecognizer,
 		lanes: Lanes,
-		vad_model: str,
+		vad_model: str | None,
 	):
 		self.__recognizer = recognizer
 		self.__lanes = lanes
 		self.__vad_model = vad_model
 		self.__stream: sherpa_onnx.OnlineStream | None = None
 		# The VAD keeps speech and silence state, so each speaker needs one.
+		# it can be disabled when vad_model is None
 		self.__vad: sherpa_onnx.VoiceActivityDetector | None = None
 		self.__vad_tail = np.empty(0, dtype=np.float32)
 		self.__vad_decimator: Decimator | None = None
@@ -522,6 +518,8 @@ class Session:
 			return
 
 		self.__vad_decimator = Decimator(factor) if factor > 1 else None
+		if self.__vad_model is None:
+			return
 		if self.__vad is None:
 			self.__vad = build_vad(self.__vad_model)
 		else:
@@ -734,7 +732,7 @@ async def recognize(
 	websocket: ws.ServerConnection,
 	recognizer: sherpa_onnx.OnlineRecognizer,
 	lanes: "Lanes",
-	vad_model: str,
+	vad_model: str | None,
 ):
 	session = Session(recognizer, lanes, vad_model)
 	LOGGER.debug("Connection from %s", websocket.remote_address, extra={"tag": "asr"})
@@ -829,13 +827,20 @@ async def start():
 
 	model_dir = os.environ.get("LT_ASR_MODEL_DIR") or os.path.join(persistent_storage(), MODEL_DIR_NAME)
 	vad_override = os.environ.get("LT_ASR_VAD_MODEL")
-	vad_model = vad_override or os.path.join(persistent_storage(), VAD_MODEL_NAME)
+	vad_model: str | None = vad_override or os.path.join(persistent_storage(), VAD_MODEL_NAME)
 
 	# The app's /init handler downloads both after this process starts. Wait for
 	# them, or the server starts without a VAD on a new installation.
 	await wait_for_model(model_dir)
-	if os.environ.get("LT_ASR_DISABLE_VAD", "false").lower() not in ("1", "true"):
+	if os.environ.get("LT_ASR_DISABLE_VAD", "false").lower() in ("1", "true"):
+		LOGGER.warning(
+			"VAD disabled: every silent participant will cost nearly as much CPU as a speaking one",
+			extra={"tag": "asr"},
+		)
+		vad_model = None
+	else:
 		await wait_for_vad(vad_model, explicit=bool(vad_override))
+
 	recognizer = build_recognizer(model_dir)
 	LOGGER.info("Loaded the ASR model from %s", model_dir, extra={"tag": "asr"})
 
