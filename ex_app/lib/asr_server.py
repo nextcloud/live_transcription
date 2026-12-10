@@ -710,7 +710,7 @@ def parse_config(config: object) -> tuple[str | None, int | None]:
 		raise ValueError("config must be an object")
 
 	language = config.get("language")
-	if not isinstance(language, str) or language.strip() == "":
+	if language is not None and (not isinstance(language, str) or language.strip() == ""):
 		raise ValueError("language must be a non-empty string")
 
 	sample_rate = config.get("sample_rate")
