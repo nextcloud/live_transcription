@@ -17,6 +17,7 @@ from audio_stream import AudioStream
 from constants import (
 	ASR_CONNECT_RETRY_INTERVAL,
 	ASR_CONNECT_TIMEOUT,
+	ASR_EOF_TIMEOUT,
 	MAX_AUDIO_FRAMES,
 	MAX_CONNECT_TRIES,
 	MIN_TRANSCRIPT_SEND_INTERVAL,
@@ -304,22 +305,8 @@ class Transcriber:
 					# skip partial messages sent within MIN_TRANSCRIPT_SEND_INTERVAL (300ms)
 					continue
 
-				self.__transcript_queue.put_nowait(Transcript(
-					final=is_final,
-					lang_id=self.__language,
-					message=message,
-					speaker_session_id=self.__session_id,
-				))
+				self.__queue_transcript(message, is_final)
 				last_sent = perf_counter()
-
-				if is_final and self.__should_translate.is_set():
-					self.__translate_queue_input.put_nowait(TranslateInputOutput(
-						origin_language=self.__language,
-						target_language="",  # to be filled by MetaTranslator
-						message=message,
-						speaker_session_id=self.__session_id,
-						target_nc_session_ids=set(),  # to be filled by MetaTranslator
-					))
 		except (StreamEndedException, MediaStreamError):
 			self.stream_ended = True
 			LOGGER.debug("Audio stream ended for session id: %s", self.__session_id, extra={
@@ -338,12 +325,49 @@ class Transcriber:
 				"tag": "asr",
 			})
 		finally:
-			async with self.__asrcon_lock:
-				if self.__asrcon:
-					LOGGER.debug("Closing ASR server connection for session id: %s", self.__session_id, extra={
-						"session_id": self.__session_id,
-						"tag": "asr",
-					})
-					with suppress(Exception):
-						await self.__asrcon.send('{"eof" : 1}')
-				await self.__close_asrcon()
+			# Shielded, because shutdown() cancels this task and the cancellation would
+			# otherwise interrupt the wait for the last words.
+			await asyncio.shield(self.__finish_asrcon())
+
+	async def __finish_asrcon(self) -> None:
+		"""Send eof, queue the final transcript of the speaker's last words, and close the connection.
+
+		The reply to eof is the text since the last final, which would be lost without
+		it. The server decodes the rest of the audio for it, so wait at most
+		ASR_EOF_TIMEOUT for it.
+		"""
+		async with self.__asrcon_lock:
+			if self.__asrcon:
+				LOGGER.debug("Closing ASR server connection for session id: %s", self.__session_id, extra={
+					"session_id": self.__session_id,
+					"tag": "asr",
+				})
+				try:
+					await self.__asrcon.send('{"eof": 1}')
+					result = await asyncio.wait_for(self.__asrcon.recv(), ASR_EOF_TIMEOUT)
+					message = json.loads(result).get("text", "")
+				except Exception as e:
+					LOGGER.debug(
+						"No final transcript after eof for session id: %s", self.__session_id, exc_info=e,
+						extra={"session_id": self.__session_id, "tag": "asr"},
+					)
+					message = ""
+				if message:
+					self.__queue_transcript(message, is_final=True)
+			await self.__close_asrcon()
+
+	def __queue_transcript(self, message: str, is_final: bool) -> None:
+		self.__transcript_queue.put_nowait(Transcript(
+			final=is_final,
+			lang_id=self.__language,
+			message=message,
+			speaker_session_id=self.__session_id,
+		))
+		if is_final and self.__should_translate.is_set():
+			self.__translate_queue_input.put_nowait(TranslateInputOutput(
+				origin_language=self.__language,
+				target_language="",  # to be filled by MetaTranslator
+				message=message,
+				speaker_session_id=self.__session_id,
+				target_nc_session_ids=set(),  # to be filled by MetaTranslator
+			))

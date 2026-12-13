@@ -14,7 +14,8 @@ CALL_LEAVE_TIMEOUT = 60  # seconds to wait before leaving the call if there are 
 # wait ASR_CONNECT_TIMEOUT seconds for the ASR server to accept the connection and complete
 # the handshake, this includes the model load time in the ASR server
 ASR_CONNECT_TIMEOUT = 60
-ASR_CONNECT_RETRY_INTERVAL = 1  # seconds between connection attempts while the ASR server refuses them
+ASR_CONNECT_RETRY_INTERVAL = 2  # seconds between connection attempts while the ASR server refuses them
+ASR_EOF_TIMEOUT = 5  # seconds to wait for the final transcript after sending eof
 HPB_PING_TIMEOUT = 120  # seconds to wait for a ping response from HPB server
 OCP_TASK_PROC_SCHED_RETRIES = 3
 OCP_TASK_TIMEOUT = 30  # seconds to wait for a translation task to complete
