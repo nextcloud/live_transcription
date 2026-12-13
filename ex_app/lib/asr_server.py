@@ -120,6 +120,13 @@ EARLY_FINAL_SECONDS = 10.0
 # and only re-reading the text grew, from 0.1 ms to 0.4 ms per chunk.
 MAX_UTTERANCE_SECONDS = 600.0
 
+# Seconds of decoded audio without a new token after which the endpoint that a
+# kept stream inherits counts again. It is audio and not wall-clock time, so a
+# slower CPU does not shorten it. The value is sherpa-onnx's default for rule 1,
+# which ends an utterance without tokens on a fresh stream, so a kept stream
+# behaves the same. See Session.__collect.
+NO_TOKEN_SECONDS = 2.4
+
 # Tokens that end a sentence: includes the CJK (Chinese, Japanese, Korean) full stop,
 # fullwidth ? and !, the Devanagari danda and the Arabic question mark.
 SENTENCE_ENDS = (".", "?", "!", "\u3002", "\uff1f", "\uff01", "\u0964", "\u061f")
@@ -617,13 +624,22 @@ class Session:
 		# homophone replacer is configured.
 		tokens = self.__recognizer.get_result_all(self.__stream).tokens
 
-		# After an endpoint that keeps the stream, is_endpoint() stays true until the
-		# speaker says a new word. sherpa-onnx counts the silence after the last token,
-		# and only a new token or reset() sets that count to zero. Each chunk decoded
-		# in this time gives a final with no text, which feed() sends as an empty
-		# partial. Usually no chunk is decoded in this time, because the endpoint
-		# closes the VAD gate.
-		if self.__recognizer.is_endpoint(self.__stream):
+		# A kept stream inherits is_endpoint() from the previous utterance, because
+		# sherpa-onnx counts the silence after the last token, and only a new token
+		# or reset() sets that count back to zero.
+		#
+		# If a new phrase after silence is short, the first decoded chunk as no token yet,
+		# because the encoder only encodes a chunk once part of the next chunk has arrived
+		# due to difference in chunk size of the encoder and what the model expects (320 ms).
+		# Counting this stale endpoint there sent the next chunk through the VAD gate,
+		# i.e. control switched from sherpa to VAD.
+		# The phrase had already ended, so the VAD kept that chunk out of the stream,
+		# and the phrase's token only came when the speaker talked again.
+		# So an endpoint counts (for us) only after new text, or after NO_TOKEN_SECONDS
+		# of decoded audio without any.
+		stale_endpoint = len(tokens) == self.__sent_tokens and self.__since_final < NO_TOKEN_SECONDS
+
+		if self.__recognizer.is_endpoint(self.__stream) and not stale_endpoint:
 			text = "".join(tokens[self.__sent_tokens:])
 			# Rule 3 (MAX_UTTERANCE_SECONDS) only forces an endpoint; this branch is the one that resets.
 			# It must stay below MAX_UTTERANCE_SECONDS, or rule 3 would fire on every chunk without a reset.
@@ -638,6 +654,7 @@ class Session:
 			self.__between_utterances = True
 			self.__since_final = 0.0
 			return text, True
+
 		self.__between_utterances = False
 
 		if self.__since_final >= EARLY_FINAL_SECONDS:
