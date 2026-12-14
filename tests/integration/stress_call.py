@@ -18,11 +18,13 @@ The speaking schedule starts once all participants joined. Turn k belongs to spe
 k % S and lasts --turn seconds. The next turn starts --overlap seconds before the current
 one ends, and after every second turn nobody speaks for --pause seconds.
 
-Each turn plays one recording of --clips (audio/clips.json), from its start and looped for
-the length of the turn. Each speaker starts in a language of its own and keeps it, and the
-whole call has --language-switches turns in which a speaker changes to another language,
-spread over the call. The recordings of a language take turns. The choices derive from
---seed, and schedule.json names the recording and the language of each turn.
+Each turn plays recordings of --clips (audio/clips.json) of one language one after another,
+with a short gap between them, as a long stretch of speech in that language. Each speaker
+starts in a language of its own and keeps it, and the whole call has --language-switches
+turns in which a speaker changes to another language, spread over the call. The recordings
+of a language take turns, so a stretch continues where the last one of that language ended.
+The choices derive from --seed, and schedule.json names the language of each turn and each
+recording it plays with its offset in the turn.
 
 With --drop-probability each participant drops once at a random time: half of the drops
 leave the call cleanly, the other half close the connections without leaving. The
@@ -94,6 +96,8 @@ PING_INTERVAL = None
 PING_TIMEOUT = None
 # Talk's web client reconnects after 1 s, then doubles the delay up to 16 s, with jitter.
 RECONNECT_DELAYS = (1, 2, 4, 8, 16)
+# seconds of silence after each recording of a turn, as talk_participant.LOOP_GAP_SECONDS
+LOOP_GAP = 1.5
 # The HPB keeps the session of a closed connection for 30 s, so a resume within that time works.
 RESUME_WINDOW = 30
 # a silent outage starts this long before the end at the latest
@@ -169,11 +173,29 @@ def shape_spec(profile: str) -> list[str]:
 
 
 def load_clips(path: Path) -> list[dict]:
-	"""The recordings of clips.json, with the path of each file."""
+	"""The recordings of clips.json, with the path and the length in seconds of each file."""
 	clips = json.loads(path.read_text(encoding="utf-8"))["clips"]
 	for clip in clips:
 		clip["path"] = str(path.parent / clip["file"])
+		clip["seconds"] = opus_seconds(Path(clip["path"]))
 	return clips
+
+
+def opus_seconds(path: Path) -> float:
+	"""The length of an Ogg Opus file, from its headers, without decoding it.
+
+	The orchestrator plans the schedule and does not load av, which only the speakers need. The
+	granule position of the last Ogg page counts 48 kHz samples, including the pre-skip of the
+	OpusHead header (RFC 7845).
+	"""
+	data = path.read_bytes()
+	head = data.find(b"OpusHead")
+	last = data.rfind(b"OggS")
+	if head < 0 or last < 0:
+		raise ValueError(f"{path} is not an Ogg Opus file")
+	pre_skip = int.from_bytes(data[head + 10:head + 12], "little")
+	granule = int.from_bytes(data[last + 6:last + 14], "little")
+	return (granule - pre_skip) / 48000
 
 
 def plan_languages(turns: list[str], languages: list[str], switches: int, rng: random.Random) -> list[str]:
@@ -206,12 +228,13 @@ def plan_languages(turns: list[str], languages: list[str], switches: int, rng: r
 	return plan
 
 
-def deal_clips(clips: list[dict], turns: list[str], seed: str, switches: int) -> list[dict]:
-	"""One recording for each turn, given as the list of the speakers of the turns.
+def deal_clips(clips: list[dict], windows: list[dict], seed: str, switches: int) -> list[tuple[str, list[dict]]]:
+	"""The language and the recordings of each window, each recording with its offset in the window.
 
-	The language of each turn comes from plan_languages. The recordings of a language take turns in
-	a shuffled order, so a speaker that keeps its language plays another recording in each turn when
-	its language has more than one.
+	The language of each window comes from plan_languages. The recordings of a language follow one
+	another in a shuffled order, each followed by LOOP_GAP seconds of silence, until they fill the
+	window, and the next window of that language continues with the next recording. A language with
+	less speech than a window plays its recordings again.
 	"""
 	rng = random.Random(f"{seed}/clips")  # noqa: S311 - a reproducible test schedule, not a secret
 	by_language: dict[str, list[dict]] = {}
@@ -221,16 +244,23 @@ def deal_clips(clips: list[dict], turns: list[str], seed: str, switches: int) ->
 		rng.shuffle(recordings)
 	dealt_of = Counter()
 	dealt = []
-	for language in plan_languages(turns, sorted(by_language), switches, rng):
+	turns = [w["speaker"] for w in windows]
+	for window, language in zip(windows, plan_languages(turns, sorted(by_language), switches, rng), strict=True):
 		recordings = by_language[language]
-		dealt.append(recordings[dealt_of[language] % len(recordings)])
-		dealt_of[language] += 1
+		playlist = []
+		at = 0.0
+		while at < window["end"] - window["start"]:
+			clip = recordings[dealt_of[language] % len(recordings)]
+			dealt_of[language] += 1
+			playlist.append({"file": clip["file"], "at": round(at, 3), "seconds": clip["seconds"]})
+			at += clip["seconds"] + LOOP_GAP
+		dealt.append((language, playlist))
 	return dealt
 
 
 def schedule(t0: float, duration: float, speakers: int, turn: float, overlap: float, pause: float,
 		clips: list[dict] | None = None, seed: str = "", switches: int = 0) -> list[dict]:
-	"""The speaking windows of the call, in epoch seconds, each with the recording it plays."""
+	"""The speaking windows of the call, in epoch seconds, each with the recordings it plays."""
 	period = 2 * turn - overlap + pause
 	windows = []
 	k = 0
@@ -239,9 +269,8 @@ def schedule(t0: float, duration: float, speakers: int, turn: float, overlap: fl
 			"end": t0 + min(start + turn, duration)})
 		k += 1
 	if clips:
-		dealt = deal_clips(clips, [w["speaker"] for w in windows], seed, switches)
-		for window, clip in zip(windows, dealt, strict=True):
-			window.update(clip=clip["file"], language=clip["language"])
+		for window, (language, playlist) in zip(windows, deal_clips(clips, windows, seed, switches), strict=True):
+			window.update(language=language, clips=playlist)
 	return windows
 
 
@@ -491,16 +520,16 @@ def scheduled_track_class():
 	from talk_participant import FRAME_SAMPLES, SAMPLE_RATE, LoopingFileTrack
 
 	class ScheduledTrack(MediaStreamTrack):
-		"""Send the recording of each of the speaker's windows and silence outside them.
+		"""Send the recordings of each of the speaker's windows and silence outside them.
 
-		The position in a window follows the wall clock: a window plays its recording from the start
-		of the window, looped with a gap, and a track that starts inside a window, after a rejoin,
-		joins the recording where the window is.
+		The position in a window follows the wall clock: a window plays each of its recordings from
+		its offset in the window, each followed by its gap of silence, and a track that starts inside
+		a window, after a rejoin, joins the recording where the window is.
 		"""
 
 		kind = "audio"
 
-		def __init__(self, pcm: dict[str, "np.ndarray"], windows: list[tuple[float, float, str]]):
+		def __init__(self, pcm: dict[str, "np.ndarray"], windows: list[tuple[float, float, list[dict]]]):
 			super().__init__()
 			self.pcm = pcm
 			self.pts = 0
@@ -509,13 +538,17 @@ def scheduled_track_class():
 			self.silence = np.zeros(FRAME_SAMPLES, dtype=np.int16)
 
 		def samples(self, now: float) -> "np.ndarray":
-			for start, end, clip in self.windows:
+			for start, end, playlist in self.windows:
 				if start <= now < end:
-					pcm = self.pcm[clip]
-					pos = int((now - start) * SAMPLE_RATE) % len(pcm)
+					# in whole samples, since epoch seconds carry float error at the recording boundaries
+					in_window = round((now - start) * SAMPLE_RATE)
+					# the last recording that started, with the gap of silence of _decode at its end
+					clip = next(c for c in reversed(playlist) if round(c["at"] * SAMPLE_RATE) <= in_window)
+					pcm = self.pcm[clip["file"]]
+					pos = in_window - round(clip["at"] * SAMPLE_RATE)
 					chunk = pcm[pos:pos + FRAME_SAMPLES]
 					if len(chunk) < FRAME_SAMPLES:
-						chunk = np.concatenate([chunk, pcm[:FRAME_SAMPLES - len(chunk)]])
+						chunk = np.concatenate([chunk, np.zeros(FRAME_SAMPLES - len(chunk), dtype=np.int16)])
 					return chunk
 			return self.silence
 
@@ -557,7 +590,7 @@ class Speaker(Participant):
 		# every recording decoded once, 48 kHz mono, with the gap of LoopingFileTrack after it
 		decode = scheduled_track_class()[1]
 		self.pcm = {clip["file"]: decode(clip["path"]) for clip in cfg.clips}
-		self.windows: list[tuple[float, float, str]] = []
+		self.windows: list[tuple[float, float, list[dict]]] = []
 		self.pc = None
 		self.answered = threading.Event()
 		# set when the peer connection to the SFU failed; the main loop then publishes again, as
@@ -784,7 +817,7 @@ def run_participant(p: Participant, cfg: Config, shared: Shared, stop: threading
 	t0 = shared.start.value
 	if isinstance(p, Speaker):
 		# the same schedule as schedule.json: the seed deals the same recordings in every process
-		p.windows.extend((w["start"], w["end"], w["clip"]) for w in schedule(
+		p.windows.extend((w["start"], w["end"], w["clips"]) for w in schedule(
 			t0, cfg.duration, len(cfg.speakers), cfg.turn, cfg.overlap, cfg.pause, cfg.clips, cfg.seed,
 			cfg.language_switches)
 			if w["speaker"] == p.user)
@@ -1029,7 +1062,7 @@ def main() -> int:
 	parser.add_argument("--clips", type=Path, default=Path(__file__).parent / "audio" / "clips.json",
 		help="manifest of the recordings that the turns play, see audio/REUSE.md")
 	parser.add_argument("--minutes", type=float, default=4, help="length of the speaking schedule")
-	parser.add_argument("--turn", type=float, default=20, help="seconds of one speaking turn")
+	parser.add_argument("--turn", type=float, default=60, help="seconds of one speaking turn")
 	parser.add_argument("--overlap", type=float, default=5, help="seconds in which two turns overlap")
 	parser.add_argument("--pause", type=float, default=10, help="seconds of silence after every second turn")
 	parser.add_argument("--language-switches", type=int, default=3,

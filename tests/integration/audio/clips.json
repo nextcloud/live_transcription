@@ -33,6 +33,70 @@
    "sha256": "f71bd801136a6fe5656cbcc6306f77b2cca3db901701fad06cb65170bbcea9f2"
   },
   {
+   "file": "fleurs-en-1533.opus",
+   "language": "en",
+   "source": "FLEURS en_us dev, id 1533",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+   "member": "dev/13033938513680724611.wav",
+   "sha256_of_source": "d89869e19fba50ce3e998e6240fb5d470aecae7a1f01ec9058dabc64f86b934d",
+   "license": "CC-BY-4.0",
+   "text": "Many common formats (APS family of formats, for example) are equal to or closely approximate this aspect ratio.",
+   "expect": [
+    "approximate",
+    "closely",
+    "example"
+   ],
+   "sha256": "528784fe64b93685ff40f86c34de9220124e00a24411431fa314f961678c6ba3"
+  },
+  {
+   "file": "fleurs-en-1566.opus",
+   "language": "en",
+   "source": "FLEURS en_us dev, id 1566",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+   "member": "dev/9005815195429653356.wav",
+   "sha256_of_source": "7562d348e5344adab681740cdf98a10c5df687b9e3b0ab683f7af0fefbe470bf",
+   "license": "CC-BY-4.0",
+   "text": "Yet eighty percent of our goods were taxed through tariffs in Central American countries. we treat you.",
+   "expect": [
+    "countries",
+    "american",
+    "central"
+   ],
+   "sha256": "399ee1702df4742968796545002e0283e1038b98fdb78d9d4c584af361b2d379"
+  },
+  {
+   "file": "fleurs-en-1616.opus",
+   "language": "en",
+   "source": "FLEURS en_us dev, id 1616",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+   "member": "dev/12443760270511039663.wav",
+   "sha256_of_source": "463034dfd8a3b10787100d5474c96e0a46f4c62e02651b3977a9838854dba336",
+   "license": "CC-BY-4.0",
+   "text": "Science now indicates that this massive carbon economy has dislodged the biosphere from one of its stable states that has supported human evolution for the past two million years.",
+   "expect": [
+    "biosphere",
+    "evolution",
+    "indicates"
+   ],
+   "sha256": "89110e98e60a4885c4b3238edce310632e9cab69a63a26e5fa89b4941c5cf303"
+  },
+  {
+   "file": "fleurs-en-1540.opus",
+   "language": "en",
+   "source": "FLEURS en_us dev, id 1540",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/en_us/audio/dev.tar.gz",
+   "member": "dev/6976486294626142871.wav",
+   "sha256_of_source": "98639d0cfee9ac4751785b3e225d443deb7e9a70e4cfc66d962446db812aa10f",
+   "license": "CC-BY-4.0",
+   "text": "In principle the Tibetan Buddhism is very simple. It consists of Kundalini Yoga, meditation and the path of all-embracing love.",
+   "expect": [
+    "meditation",
+    "embracing",
+    "kundalini"
+   ],
+   "sha256": "1b6346ed5bfe09b461b37862269b35eab018d411c7bf7ed9c1f144b58275cbab"
+  },
+  {
    "file": "fleurs-de-1551.opus",
    "language": "de",
    "source": "FLEURS de_de dev, id 1551",
@@ -63,6 +127,86 @@
     "anzupassen"
    ],
    "sha256": "f427e5ad731a6bbc6393687b465544dcdf31b7b21f27639553e305bea5868978"
+  },
+  {
+   "file": "fleurs-de-1644.opus",
+   "language": "de",
+   "source": "FLEURS de_de dev, id 1644",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+   "member": "dev/2636214610441004271.wav",
+   "sha256_of_source": "5c8ec2fae5e1b08b840a78815911e19f9606166e2a111e333546c8db54398e3d",
+   "license": "CC-BY-4.0",
+   "text": "\"Als er nach einem Kommentar gefragt wurde, sagte Miller: \"\"Mike spricht sehr viel während der Anhörung ... ich habe mich vorbereitet und konnte daher nicht richtig hören, was er sagte.\"\"\"",
+   "expect": [
+    "vorbereitet",
+    "kommentar",
+    "anhörung"
+   ],
+   "sha256": "770ce670ef8ff6445fd3cceb151c903c0438145c3805578ae35cb4884d61cae7"
+  },
+  {
+   "file": "fleurs-de-1552.opus",
+   "language": "de",
+   "source": "FLEURS de_de dev, id 1552",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+   "member": "dev/7016438650494120495.wav",
+   "sha256_of_source": "1fc8aef2297df8e27eff364959cfee328805d66bf1a6104e4d1dd5d63584d165",
+   "license": "CC-BY-4.0",
+   "text": "Das Ergebnis der Plotting-Analyse wird auf einer öffentlichen Website publiziert.",
+   "expect": [
+    "öffentlichen",
+    "publiziert",
+    "ergebnis"
+   ],
+   "sha256": "8f3f4e32b1e36a06d84dd6bf896aa848d14aa4b250fd4a0a061735d136ce2ec7"
+  },
+  {
+   "file": "fleurs-de-1516.opus",
+   "language": "de",
+   "source": "FLEURS de_de dev, id 1516",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+   "member": "dev/14164803304062297838.wav",
+   "sha256_of_source": "3bc1ab5cba50a75d311e4e10e4b1a621759b81be59d8fbd794de8e701ee23b64",
+   "license": "CC-BY-4.0",
+   "text": "Bitte behandeln Sie diese Stätte mit der Würde, der Ehrfurcht und dem Respekt, die ihr gebühren. Machen Sie keine Witze über den Holocaust oder die Nazis.",
+   "expect": [
+    "behandeln",
+    "ehrfurcht",
+    "holocaust"
+   ],
+   "sha256": "2e685ee8082fec1e6f3c24316a9e60a4858d0ee37aba4d6f58b8adfdf4563fc5"
+  },
+  {
+   "file": "fleurs-de-1658.opus",
+   "language": "de",
+   "source": "FLEURS de_de dev, id 1658",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+   "member": "dev/13801652650207460162.wav",
+   "sha256_of_source": "9de6c2746fa33655c476eccbd6a199b76a2d20d35b5fbd176467c2451cefcfce",
+   "license": "CC-BY-4.0",
+   "text": "Da pro Tag nur achtzehn Medaillen zur Verfügung stehen, hat es ein Anzahl an Ländern nicht auf das Podium geschafft.",
+   "expect": [
+    "geschafft",
+    "medaillen",
+    "verfügung"
+   ],
+   "sha256": "55f57c7e97839bc4481ae4ef57d7a2b98db92cdf0bed6ea85d42c7350c0981ca"
+  },
+  {
+   "file": "fleurs-de-1649.opus",
+   "language": "de",
+   "source": "FLEURS de_de dev, id 1649",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/de_de/audio/dev.tar.gz",
+   "member": "dev/13079311164726544538.wav",
+   "sha256_of_source": "1d0c56b9fad950828b9aeccb5e4678bab2eba47cd1a214435438daf0076a1c60",
+   "license": "CC-BY-4.0",
+   "text": "In Japan wurden die ersten Kirschblütenfeste vom Kaiser nur für sich selbst und andere Adelsangehörige im Umfeld des kaiserlichen Hofs abgehalten.",
+   "expect": [
+    "kirschblütenfeste",
+    "adelsangehörige",
+    "kaiserlichen"
+   ],
+   "sha256": "ee832f099fc5073db11fa168ae6fdaad9903ff3f4f04f9e8733ee8775538bf1d"
   },
   {
    "file": "fleurs-es-1565.opus",
@@ -97,6 +241,70 @@
    "sha256": "dd8e573531c1252f3682ef89321b2ad93ccfb3a0ab19b6c1fed851f1f4fd9bc0"
   },
   {
+   "file": "fleurs-es-1567.opus",
+   "language": "es",
+   "source": "FLEURS es_419 dev, id 1567",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+   "member": "dev/8443853127922692311.wav",
+   "sha256_of_source": "c5aa7ec582b6764d2bc95b239bf61e21703fdfd70fb1c616ec546741a0b3291a",
+   "license": "CC-BY-4.0",
+   "text": "El torneo más importante del año tiene lugar en diciembre en los campos de polo de Las Cañitas.",
+   "expect": [
+    "importante",
+    "diciembre",
+    "cañitas"
+   ],
+   "sha256": "01780b2bc73ca6f14c0f8a8135f30218363a3e5bf40cd66c2feaabe27cffa4a7"
+  },
+  {
+   "file": "fleurs-es-1570.opus",
+   "language": "es",
+   "source": "FLEURS es_419 dev, id 1570",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+   "member": "dev/12309249212943067327.wav",
+   "sha256_of_source": "271375df67a5079e4cc9f5f5ae7c7d0bde8652cac58be5bf7dcee97a157ddc8e",
+   "license": "CC-BY-4.0",
+   "text": "Tampoco estaba facultado para anular leyes fiscales o aranceles entre estados.",
+   "expect": [
+    "aranceles",
+    "facultado",
+    "fiscales"
+   ],
+   "sha256": "04cdd58fd53385ed9afc7ddaae924d3086184f9131b54009ff0b7b06bd00e7b2"
+  },
+  {
+   "file": "fleurs-es-1654.opus",
+   "language": "es",
+   "source": "FLEURS es_419 dev, id 1654",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+   "member": "dev/9579079431506533799.wav",
+   "sha256_of_source": "ae1cd8d5055f8d29877f6ff94b9eb1131eddaf1e0415854e9cb9eb0212caacb0",
+   "license": "CC-BY-4.0",
+   "text": "No sé si se han percatado de ello o no, pero la mayor parte de los productos provenientes de Centroamérica llegaban a este país libres de impuestos.",
+   "expect": [
+    "centroamérica",
+    "provenientes",
+    "impuestos"
+   ],
+   "sha256": "d65d8a2af4239e29752c6b96d22b5d1b215d090f19e88ba5bed1940f1d425e53"
+  },
+  {
+   "file": "fleurs-es-1593.opus",
+   "language": "es",
+   "source": "FLEURS es_419 dev, id 1593",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/es_419/audio/dev.tar.gz",
+   "member": "dev/5281209687843426725.wav",
+   "sha256_of_source": "51599a881b8762f23df52c34ef5cf1f585d6ac76c5e3e2acf18721aa9b69cbfc",
+   "license": "CC-BY-4.0",
+   "text": "Eventualmente, se reemplazaron las ruedas de madera con otras hechas de hierro y, en 1767, comenzaron a utilizarse rieles de hierro macizo.",
+   "expect": [
+    "eventualmente",
+    "reemplazaron",
+    "comenzaron"
+   ],
+   "sha256": "10331d4eee520c9a94b2108d1b27327bf34d3aa2c30c75880215ffb1acd2b65a"
+  },
+  {
    "file": "fleurs-fr-1646.opus",
    "language": "fr",
    "source": "FLEURS fr_fr dev, id 1646",
@@ -111,6 +319,102 @@
     "populaires"
    ],
    "sha256": "a2157a7369a1c70f5a5777735a3e569ef786ede2468948df72874ee4bf9ac673"
+  },
+  {
+   "file": "fleurs-fr-1520.opus",
+   "language": "fr",
+   "source": "FLEURS fr_fr dev, id 1520",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+   "member": "dev/12118883066290247964.wav",
+   "sha256_of_source": "4eaf5eb5fc99de1a0e7a434c8119acecab96e99ca4ae31ddf585d575eb1ab333",
+   "license": "CC-BY-4.0",
+   "text": "Un sondage effectué auprès de 1 400 personnes avant les élections fédérales de 2010 a révélé que le nombre d'opposants à la transformation de l'Australie en république avait augmenté de 8 % depuis 2008.",
+   "expect": [
+    "transformation",
+    "république",
+    "australie"
+   ],
+   "sha256": "3bd790134ebf074be3ee8dc5137aefc9d364dc219aef75f20edd96eaacfed224"
+  },
+  {
+   "file": "fleurs-fr-1599.opus",
+   "language": "fr",
+   "source": "FLEURS fr_fr dev, id 1599",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+   "member": "dev/16763421402142054720.wav",
+   "sha256_of_source": "db4802ba86c23efb62ac595ad3d1e38701f2980fbf47744c3ef5c8dedfde6733",
+   "license": "CC-BY-4.0",
+   "text": "La population d'origine n'a pas changé du tout, elle a toujours besoin des mêmes adaptations.",
+   "expect": [
+    "adaptations",
+    "population",
+    "toujours"
+   ],
+   "sha256": "1f0c67eadc50aec8dfa9855c8cfae2551831a501c5cf0beee0846753dc9f6c13"
+  },
+  {
+   "file": "fleurs-fr-1558.opus",
+   "language": "fr",
+   "source": "FLEURS fr_fr dev, id 1558",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+   "member": "dev/336892504374541425.wav",
+   "sha256_of_source": "fad0ed6a2ad9cf24e7b915d62bb12efd0e51a63be286885521483596ee0d0091",
+   "license": "CC-BY-4.0",
+   "text": "Avant qu'une organisation ne soit innovante, sa direction doit créer une culture de l'innovation, des connaissances partagées et sa propre culture de l'apprentissage.",
+   "expect": [
+    "apprentissage",
+    "connaissances",
+    "organisation"
+   ],
+   "sha256": "cda69031cc5e3e6a9b2f54ed379b791e6f398a5de7d3d1e2b0dbc8483431766f"
+  },
+  {
+   "file": "fleurs-fr-1541.opus",
+   "language": "fr",
+   "source": "FLEURS fr_fr dev, id 1541",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+   "member": "dev/6693665513012258164.wav",
+   "sha256_of_source": "e27d154a70e60daebeaa8d9a942558dad4d096ac097ee0a13814bfb8d89e7db5",
+   "license": "CC-BY-4.0",
+   "text": "Les sociétés de transport sont bien rémunérées pour effectuer des livraisons rapides. Bien souvent, dans le cadre d'une réparation urgente, la question des délais est cruciale pour les documents, les marchandises ou les pièces de rechange qui s'y rapportent.",
+   "expect": [
+    "marchandises",
+    "livraisons",
+    "rapportent"
+   ],
+   "sha256": "c8cba2484f87dd84a53099277d50fe047b9f3ad985307c40ab20433eac81c941"
+  },
+  {
+   "file": "fleurs-fr-1639.opus",
+   "language": "fr",
+   "source": "FLEURS fr_fr dev, id 1639",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+   "member": "dev/12809289853746828204.wav",
+   "sha256_of_source": "603e231d973aedf9137e0958104036310afe0cc62178c5a9b905477257429ded",
+   "license": "CC-BY-4.0",
+   "text": "Comme les étudiants sont souvent le public le plus critique, l'auteur du blog commence à s'efforcer d'améliorer son écriture pour éviter les critiques.",
+   "expect": [
+    "améliorer",
+    "critiques",
+    "étudiants"
+   ],
+   "sha256": "c9e62bf329e7237ae70cbc9e52005b83df86beefac423f00c940e1f0c2f72571"
+  },
+  {
+   "file": "fleurs-fr-1526.opus",
+   "language": "fr",
+   "source": "FLEURS fr_fr dev, id 1526",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/fr_fr/audio/dev.tar.gz",
+   "member": "dev/15299722811208708941.wav",
+   "sha256_of_source": "c3861d1c2f22285bcc6e23c49b58eaf03f25244bdf3a310dc3def9aef76f6d0e",
+   "license": "CC-BY-4.0",
+   "text": "Si vous visitez les régions arctiques ou antarctiques en hiver, vous pourrez découvrir la nuit polaire, durant laquelle le soleil ne se lève pas au-dessus de l'horizon.",
+   "expect": [
+    "arctiques",
+    "découvrir",
+    "laquelle"
+   ],
+   "sha256": "86b3476dc5f6e6b31d0560ca138749a2ffae59fa761d84327b7fcdb43701d58f"
   },
   {
    "file": "fleurs-it-1548.opus",
@@ -129,6 +433,86 @@
    "sha256": "cadf66b5a6c44c864d0f2227bb136bdaf354b7fed9babcae97a182e7680662b4"
   },
   {
+   "file": "fleurs-it-1523.opus",
+   "language": "it",
+   "source": "FLEURS it_it dev, id 1523",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/it_it/audio/dev.tar.gz",
+   "member": "dev/10216872320499187194.wav",
+   "sha256_of_source": "622b82e4fac57feff21efbe1b814f8789da6e56209d4f383f1b6ccfacf14c5f7",
+   "license": "CC-BY-4.0",
+   "text": "Il punteggio finale ha decretato la vittoria di un punto (21 a 20), interrompendo la serie di 15 vittorie consecutive degli All Blacks.",
+   "expect": [
+    "interrompendo",
+    "consecutive",
+    "decretato"
+   ],
+   "sha256": "d1bfbbab4eaf771b44cac873ea8065df0adf8bfdd625d09c543e409d7ba90bec"
+  },
+  {
+   "file": "fleurs-it-1585.opus",
+   "language": "it",
+   "source": "FLEURS it_it dev, id 1585",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/it_it/audio/dev.tar.gz",
+   "member": "dev/11399202075385859365.wav",
+   "sha256_of_source": "eeaf33b3f960eeb123686388bf524c7d862656f325da6c0b58e7728184acb0cc",
+   "license": "CC-BY-4.0",
+   "text": "Con il passare del tempo e man mano che la nuova popolazione si adatta al suo nuovo ambiente, assomiglia sempre di meno all'altra popolazione.",
+   "expect": [
+    "popolazione",
+    "assomiglia",
+    "ambiente"
+   ],
+   "sha256": "e34beca6df17eaf5ed5ebf6cb7f8e27c8469009b16794b0b2b6afc4df9a0c50e"
+  },
+  {
+   "file": "fleurs-it-1638.opus",
+   "language": "it",
+   "source": "FLEURS it_it dev, id 1638",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/it_it/audio/dev.tar.gz",
+   "member": "dev/523567773033117278.wav",
+   "sha256_of_source": "76c3645c02431fe9f552ee67410eec905862da816097d6dee3974b6fb87efc61",
+   "license": "CC-BY-4.0",
+   "text": "I safari sono probabilmente la maggiore attrazione turistica dell'Africa e il fulcro della vacanza di molti visitatori.",
+   "expect": [
+    "probabilmente",
+    "attrazione",
+    "visitatori"
+   ],
+   "sha256": "31bb0a2ae6716c207d826a7624734e6c7ca92fed9403488dce08a44c21ba7c4b"
+  },
+  {
+   "file": "fleurs-it-1561.opus",
+   "language": "it",
+   "source": "FLEURS it_it dev, id 1561",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/it_it/audio/dev.tar.gz",
+   "member": "dev/8210498553963644898.wav",
+   "sha256_of_source": "e243791b181123ee048806aef7555211de9eb04b90619a0bed6d9fe4c8a14fcb",
+   "license": "CC-BY-4.0",
+   "text": "La maggior parte dei quartieri sono raggiunti da comodi e robusti piccoli autobus giapponesi.",
+   "expect": [
+    "giapponesi",
+    "quartieri",
+    "raggiunti"
+   ],
+   "sha256": "75ad3d15adc4bcbd5fc1c069a40264c2593f4bb532d7b0605d280206650906ac"
+  },
+  {
+   "file": "fleurs-it-1636.opus",
+   "language": "it",
+   "source": "FLEURS it_it dev, id 1636",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/it_it/audio/dev.tar.gz",
+   "member": "dev/7605646336914567945.wav",
+   "sha256_of_source": "c98c3acf09af952ede2ba97299e9db74d761fc89df2e3544e24e5c72d9b60e3c",
+   "license": "CC-BY-4.0",
+   "text": "Gli spagnoli diedero inizio ad un periodo che durò tre secoli, il periodo delle colonizzazioni.",
+   "expect": [
+    "colonizzazioni",
+    "spagnoli",
+    "diedero"
+   ],
+   "sha256": "4f729952614e1b90d6acf97b39ad7dcf1f26c3a75f87cde5ae4e356668824366"
+  },
+  {
    "file": "fleurs-ru-1592.opus",
    "language": "ru",
    "source": "FLEURS ru_ru dev, id 1592",
@@ -145,6 +529,86 @@
    "sha256": "5c18a0f9a232b89123200efd98bd4754b0c5e7c315fabc86b71af9037d6ccedc"
   },
   {
+   "file": "fleurs-ru-1573.opus",
+   "language": "ru",
+   "source": "FLEURS ru_ru dev, id 1573",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/ru_ru/audio/dev.tar.gz",
+   "member": "dev/13032453514519630749.wav",
+   "sha256_of_source": "6b139ecb013fddfe5b4ee50c93608a820b9c5151d20910716cc84b077d9ebc6e",
+   "license": "CC-BY-4.0",
+   "text": "Как правило, спутниковый телефон не является заменой мобильному телефону, поскольку вам необходимо находиться на улице в зоне прямой видимости со спутника, чтобы позвонить.",
+   "expect": [
+    "мобильному",
+    "находиться",
+    "необходимо"
+   ],
+   "sha256": "05714d2b4c3ba0509e1f860d6d320993f78fc01c47ab8e1c9f5b69268b3deac2"
+  },
+  {
+   "file": "fleurs-ru-1514.opus",
+   "language": "ru",
+   "source": "FLEURS ru_ru dev, id 1514",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/ru_ru/audio/dev.tar.gz",
+   "member": "dev/11045999658009248618.wav",
+   "sha256_of_source": "1acfb738cb258f592e2d9dafaa4fd3b75da920cdc1b5eefbe894422612fc6b82",
+   "license": "CC-BY-4.0",
+   "text": "Когда драка прекратилась, после того как раненые были доставлены в больницу, еще около 40 заключенных остались во дворе и отказались возвращаться в свои камеры.",
+   "expect": [
+    "возвращаться",
+    "прекратилась",
+    "заключенных"
+   ],
+   "sha256": "5dbee168ee1a16b98ddc234163d7fef0f425717e3c4106d91e5ed15f6d4e48b8"
+  },
+  {
+   "file": "fleurs-ru-1535.opus",
+   "language": "ru",
+   "source": "FLEURS ru_ru dev, id 1535",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/ru_ru/audio/dev.tar.gz",
+   "member": "dev/15868028326454185432.wav",
+   "sha256_of_source": "65101b2b9bf0c7ac74a7968957c4306fa21a1aeb4697ed3a038123a38e2342b1",
+   "license": "CC-BY-4.0",
+   "text": "Она использует спутниковую технологию вместо старой технологии на основе наземных РЛС, что позволит авиадиспетчерам точнее определять положение самолетов и давать пилотам более точную информацию.",
+   "expect": [
+    "авиадиспетчерам",
+    "спутниковую",
+    "информацию"
+   ],
+   "sha256": "2c860ed738905f1ea3425c0494dc1a96586808f1c7b8c24a50919a3d83a7beef"
+  },
+  {
+   "file": "fleurs-ru-1600.opus",
+   "language": "ru",
+   "source": "FLEURS ru_ru dev, id 1600",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/ru_ru/audio/dev.tar.gz",
+   "member": "dev/6359768328787110987.wav",
+   "sha256_of_source": "be1b7ac56245cae01454e65d246c28d3075e52447ee88a4bf882061ae348bf07",
+   "license": "CC-BY-4.0",
+   "text": "Среди примеров активного отдыха на объекте – охота, рыбная ловля, фотографирование, наблюдение за птицами, посещение парков и изучение информации об экосистеме.",
+   "expect": [
+    "информации",
+    "экосистеме",
+    "активного"
+   ],
+   "sha256": "4df53fce86ac9c864f50b65ebad120001beddf7695360c6d594de7324ab87878"
+  },
+  {
+   "file": "fleurs-ru-1565.opus",
+   "language": "ru",
+   "source": "FLEURS ru_ru dev, id 1565",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/ru_ru/audio/dev.tar.gz",
+   "member": "dev/11111440588223791687.wav",
+   "sha256_of_source": "25fa967bb6f985ffa3f04026cea3b76501268e725fd589ed1b646c8c800badb7",
+   "license": "CC-BY-4.0",
+   "text": "Главная цель науки — это выяснить, каким образом устроен мир, применив научный метод. Этот метод фактически лежит в основе большинства научных исследований.",
+   "expect": [
+    "исследований",
+    "большинства",
+    "фактически"
+   ],
+   "sha256": "c66e2cd5024baf6b6ad77621e350af083d59a04ad1c36cfd3e90942bb0add082"
+  },
+  {
    "file": "fleurs-uk-1650.opus",
    "language": "uk",
    "source": "FLEURS uk_ua dev, id 1650",
@@ -159,6 +623,86 @@
     "часу"
    ],
    "sha256": "8535d8ef1459ea76003768260030b833fe815e26f381b0ffb32c15011b734621"
+  },
+  {
+   "file": "fleurs-uk-1510.opus",
+   "language": "uk",
+   "source": "FLEURS uk_ua dev, id 1510",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/uk_ua/audio/dev.tar.gz",
+   "member": "dev/17207403270766497563.wav",
+   "sha256_of_source": "58d44f3f493cd099eadf1d141aa1db9fba5d09675d7f507bc58a21faad259773",
+   "license": "CC-BY-4.0",
+   "text": "ООН також сподівається остаточно затвердити фонд для країн, які зазнають впливу глобального потепління, щоб допомогти їм впоратись із його наслідками.",
+   "expect": [
+    "сподівається",
+    "глобального",
+    "затвердити"
+   ],
+   "sha256": "c7f9ecfe993eb2d94f912d32a29bcbf77752e9a20e78eac43864de8eb778cfb4"
+  },
+  {
+   "file": "fleurs-uk-1569.opus",
+   "language": "uk",
+   "source": "FLEURS uk_ua dev, id 1569",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/uk_ua/audio/dev.tar.gz",
+   "member": "dev/6830649620156178276.wav",
+   "sha256_of_source": "ba03acbc6afcc5c916ac6a3002aefe013b56d5f7807964e53754bbcbb31a8db8",
+   "license": "CC-BY-4.0",
+   "text": "Звіт починається закликом до відкритого обговорення і досягнення консенсусу в Сполучених Штатах у питанні політики щодо Близького Сходу.",
+   "expect": [
+    "обговорення",
+    "починається",
+    "відкритого"
+   ],
+   "sha256": "11151b418bcf44ea6332d2a6a7445d1307476b75052de6d5d4de53a32eebe3d5"
+  },
+  {
+   "file": "fleurs-uk-1629.opus",
+   "language": "uk",
+   "source": "FLEURS uk_ua dev, id 1629",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/uk_ua/audio/dev.tar.gz",
+   "member": "dev/5201296178079585547.wav",
+   "sha256_of_source": "cd14af992b2eb5920f7ec888c289ec461135bcd132f18e2f101275cbbfb36cd7",
+   "license": "CC-BY-4.0",
+   "text": "У деяких репортажах повідомляється, що офіційна кількість загиблих оцінюється у вісім осіб, а офіційні звіти стверджують, що до 30 осіб було поранено; проте, кінцеві цифри поки невідомі.",
+   "expect": [
+    "повідомляється",
+    "стверджують",
+    "оцінюється"
+   ],
+   "sha256": "c97b89b917470d30d8b0d63edaff01d0bd773c2f37adaffd67d09d88c9a3df6b"
+  },
+  {
+   "file": "fleurs-uk-1633.opus",
+   "language": "uk",
+   "source": "FLEURS uk_ua dev, id 1633",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/uk_ua/audio/dev.tar.gz",
+   "member": "dev/17767707600401588466.wav",
+   "sha256_of_source": "8b50896f87d1130ae0dd7899523f943068e54806e84d282199a3ecd20f307b75",
+   "license": "CC-BY-4.0",
+   "text": "У цьому динамічному транспортному русі туди й назад всі так чи інакше пов'язані та підтримують транспортну систему, яка базується на приватних автомобілях.",
+   "expect": [
+    "транспортному",
+    "автомобілях",
+    "динамічному"
+   ],
+   "sha256": "a1b0965b5ff6ea47b686a59ff792034e8147ef6c80294358b5c90ca289336c20"
+  },
+  {
+   "file": "fleurs-uk-1588.opus",
+   "language": "uk",
+   "source": "FLEURS uk_ua dev, id 1588",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/uk_ua/audio/dev.tar.gz",
+   "member": "dev/5986475040692207762.wav",
+   "sha256_of_source": "2df7c89ef84d326f1359d76b22d45ac22f1ae619ed3727cb00edc1d520021a95",
+   "license": "CC-BY-4.0",
+   "text": "За повідомленням поліції, водію транспортного засобу, який збив фотографа, навряд чи будуть пред'явлені кримінальні звинувачення.",
+   "expect": [
+    "транспортного",
+    "звинувачення",
+    "кримінальні"
+   ],
+   "sha256": "5a6020460f19ae0cd7a1d7f5d0e9eed11c79df8e454d51c8df7619be555ecb6f"
   },
   {
    "file": "fleurs-hi-1559.opus",
@@ -207,6 +751,54 @@
     "पश्चिम"
    ],
    "sha256": "8e58e153cf9ae7dd8fa08859c8bd4f4a7a1688b05013026bfaf22b04540f4224"
+  },
+  {
+   "file": "fleurs-hi-1603.opus",
+   "language": "hi",
+   "source": "FLEURS hi_in dev, id 1603",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/hi_in/audio/dev.tar.gz",
+   "member": "dev/7530821084196014134.wav",
+   "sha256_of_source": "a77d7c099687c6bc93b01db6bcb250a9a492ee45da696f5184d1ebfeb5a4a8c8",
+   "license": "CC-BY-4.0",
+   "text": "इरान में हवाई दुर्घटनाएँ सामान्य हैं, जिसके पास बरसों पुराने हवाई जहाज़ हैं जिनका सिविल और मिलिट्री ऑपरेशन्स में सही तरीके से मेनटेन नहीं किया गया.",
+   "expect": [
+    "दुर्घटनाएं",
+    "मिलिट्री",
+    "सामान्य"
+   ],
+   "sha256": "e3391c3764a147ec0fa8effc4a8c2e68b4474ed068c942267083064f7a5d8d6a"
+  },
+  {
+   "file": "fleurs-hi-1510.opus",
+   "language": "hi",
+   "source": "FLEURS hi_in dev, id 1510",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/hi_in/audio/dev.tar.gz",
+   "member": "dev/2954404154413890757.wav",
+   "sha256_of_source": "67feff5dd4845e70415d32df5539f988b7425acf5735be6de341fb7bffa71485",
+   "license": "CC-BY-4.0",
+   "text": "साथ ही संयुक्त राष्ट्र संघ वैश्विक तापवृद्धि (ग्लोबल वार्मिंग) से प्रभावित देशों को इसके प्रभावों से निपटने में सहायता करने के लिए एक निधि को एकत्र करने की आशा करता है।",
+   "expect": [
+    "तापवृद्धि",
+    "प्रभावित",
+    "प्रभावों"
+   ],
+   "sha256": "3f153ad0e56a05d655815c00fce59131dabdd93d7d226ba020e9c93f2a7cb07e"
+  },
+  {
+   "file": "fleurs-hi-1651.opus",
+   "language": "hi",
+   "source": "FLEURS hi_in dev, id 1651",
+   "url": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/hi_in/audio/dev.tar.gz",
+   "member": "dev/13604489588914590815.wav",
+   "sha256_of_source": "aaee412eb335aab8cf2b75d787bb2c6bfbdc6edc1248fd71b7ef91b11752fb9b",
+   "license": "CC-BY-4.0",
+   "text": "एक अंतर-वर्ष की योजना बनाने वालों के लिए अधिक लोकप्रिय विकल्प यात्रा करना और सीखना है.",
+   "expect": [
+    "लोकप्रिय",
+    "यात्रा",
+    "विकल्प"
+   ],
+   "sha256": "afdc8fbea8195138a276aebe5ee5b157ac9d8fb54d57503c5a07d9c8362b2dca"
   },
   {
    "file": "librivox-hi-himalay-ka-pathik.opus",

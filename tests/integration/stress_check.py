@@ -25,9 +25,10 @@ Reads <user>.jsonl, schedule.json and summary.json from DIR, prints a report and
   reconnects    every participant that dropped rejoined, a listener gets transcripts
                 again in the first window after its rejoin, and a speaker is transcribed
                 again in its first window after its rejoin
-  content       in each speaking window that was heard, the transcripts of its speaker
-                contain at least one of the expected words of the recording it played
-                (audio/clips.json), whatever language the window before had
+  content       each recording that a heard window played to its end was transcribed:
+                the transcripts of its speaker from the start of the recording until
+                --tail-latency after its end contain one of its expected words
+                (audio/clips.json)
 
 Usage: stress_check.py DIR [--min-per-speaker 5] [--max-gap 0.10] [--first-latency 8] [--switch-latency 10]
                            [--tail-latency 8] [--clips audio/clips.json] [--max-lost-share 0.05]
@@ -344,29 +345,38 @@ class Checker:
 		self.report["reconnects"] = drops
 
 	def check_content(self):
-		"""Each heard window was transcribed as the recording it played, in that recording's language."""
+		"""Each recording that a heard window played to its end was transcribed, in its language.
+
+		The transcripts of the window's speaker from the start of the recording until --tail-latency
+		after its end must contain one of its expected words. A recording that the end of the
+		window cut off is not checked.
+		"""
 		per_language: dict[str, dict] = {}
 		missing = []
 		for window in self.windows:
-			clip = self.clips.get(window.get("clip", ""))
-			if clip is None or not self.heard(window):
+			if not self.heard(window):
 				continue
-			heard = set()
-			until = window["end"] + self.args.tail_latency
-			for listener in self.listeners:
-				for e in self.transcripts[listener]:
-					if e["speaker"] == window["speaker"] and window["start"] <= e["t"] <= until:
-						heard |= words(e["text"])
-			found = [w for w in clip["expect"] if words(w) <= heard]
-			stats = per_language.setdefault(clip["language"], {"windows": 0, "matched": 0})
-			stats["windows"] += 1
-			stats["matched"] += bool(found)
-			if not found:
-				missing.append((window, clip))
+			for played in window.get("clips", []):
+				clip = self.clips.get(played["file"])
+				begin = window["start"] + played["at"]
+				if clip is None or begin + played["seconds"] > window["end"]:
+					continue
+				heard = set()
+				until = begin + played["seconds"] + self.args.tail_latency
+				for listener in self.listeners:
+					for e in self.transcripts[listener]:
+						if e["speaker"] == window["speaker"] and begin <= e["t"] <= until:
+							heard |= words(e["text"])
+				found = [w for w in clip["expect"] if words(w) <= heard]
+				stats = per_language.setdefault(clip["language"], {"recordings": 0, "matched": 0})
+				stats["recordings"] += 1
+				stats["matched"] += bool(found)
+				if not found:
+					missing.append((window, begin, clip))
 		self.report["content"] = per_language
-		for window, clip in missing:
-			self.fail("content", f"{window['speaker']} played {clip['file']} ({clip['language']}) in the window at "
-				f"+{window['start'] - self.start:.0f}s, and no transcript of it contains any of {clip['expect']}")
+		for window, begin, clip in missing:
+			self.fail("content", f"{window['speaker']} played {clip['file']} ({clip['language']}) at "
+				f"+{begin - self.start:.0f}s, and no transcript of it contains any of {clip['expect']}")
 
 	def first_window_after(self, user: str, t: float) -> dict | None:
 		"""The first heard window that starts after t: of the user if a speaker, else of any speaker."""
@@ -501,8 +511,8 @@ class Checker:
 			print(f"  {user}: {d['kind']} at +{d['at']}s, rejoined after {d['rejoined_after']}s, "
 				+ ", ".join(f"{k} {v}" for k, v in d.items() if k.startswith("next_window")))
 		if r.get("content"):
-			print("content: " + ", ".join(f"{lang} {c['matched']}/{c['windows']}"
-				for lang, c in sorted(r["content"].items())) + " windows with the expected words")
+			print("content: " + ", ".join(f"{lang} {c['matched']}/{c['recordings']}"
+				for lang, c in sorted(r["content"].items())) + " recordings with the expected words")
 		if r.get("network"):
 			print(f"network: {len(r['network'])} participants with an impaired network")
 			for user, n in sorted(r["network"].items(), key=lambda x: (x[1]["profile"], x[0])):
