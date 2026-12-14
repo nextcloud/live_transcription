@@ -84,12 +84,13 @@ DROP_MARGIN = 30
 REJOIN_DELAY = (2, 8)
 STOP_TIMEOUT = 60
 MEMORY_SAMPLE_INTERVAL = 15
-# The HPB pings each client every 45 s and drops it 30 s later without a pong. Talk's web
-# client does not ping; the server's pings and the TCP retransmission timeout end a dead
-# connection. The participants ping as well, so a silent outage is noticed within
-# PING_INTERVAL + PING_TIMEOUT, like a browser whose network went away.
-PING_INTERVAL = 10
-PING_TIMEOUT = 10
+# Talk's web client sends no pings of its own, because a browser WebSocket has no API for them,
+# and the browser answers the HPB's pings by itself. The HPB pings every 45 s and drops a client
+# 30 s later without a pong. The participants do the same: no pings of their own, and the
+# websocket library answers the HPB's. With pings every 10 s and a 10 s timeout, 2 of 5 listeners
+# with 40 ms of jitter timed out while 100 participants joined, where a browser stays connected.
+PING_INTERVAL = None
+PING_TIMEOUT = None
 # Talk's web client reconnects after 1 s, then doubles the delay up to 16 s, with jitter.
 RECONNECT_DELAYS = (1, 2, 4, 8, 16)
 # The HPB keeps the session of a closed connection for 30 s, so a resume within that time works.
@@ -341,8 +342,8 @@ class Participant:
 	def open_ws(self):
 		self.closing = False
 		self.lost.clear()
-		# legacy=True: the connection outlives this method, thus no context manager. The pings find a
-		# dead connection after a silent outage, see PING_INTERVAL.
+		# legacy=True: the connection outlives this method, thus no context manager. No pings of our
+		# own, as Talk's web client, see PING_INTERVAL.
 		self.ws = connect(self.hpb_url, max_size=None, proxy=None, open_timeout=MSG_TIMEOUT, legacy=True,
 			ping_interval=PING_INTERVAL, ping_timeout=PING_TIMEOUT, close_timeout=2)
 
