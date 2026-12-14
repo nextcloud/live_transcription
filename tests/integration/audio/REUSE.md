@@ -105,9 +105,9 @@ checked against the sha1 that the Commons API reports, which `clips.json` gives 
 `sha1_of_source`, and trimmed to at most 0.3 s of silence before and after the
 speech, without cutting into it. `use` in `clips.json` says which speakers play it.
 
-The speakers are Back ache, Flame, not lame, Grendelkhan, LetsgoLeeLee, Nattes à
-chat, Pvanp7, Sapaa, She animates, Vealhurl and Wodencafe, each also the recorder,
-named in the file name and on the source page.
+The speakers are Back ache, Flame, not lame, Grendelkhan, LetsgoLeeLee, Pvanp7,
+Sapaa, She animates, Vealhurl and Wodencafe, each also the recorder, named in the
+file name and on the source page.
 
 - CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 - CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/. The opus files
@@ -132,7 +132,6 @@ transient speakers play them.
 | `ll-en-i-know-sapaa.opus` | I know | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Sapaa-I_know.wav |
 | `ll-en-me-too-flame-not-lame.opus` | me too | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-me_too.wav |
 | `ll-en-let-s-go-flame-not-lame.opus` | let's go | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-let's_go.wav |
-| `ll-en-me-too-nattes-a-chat.opus` | me too | phrase | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Nattes_à_chat-me_too.wav |
 | `ll-en-are-you-ok-sapaa.opus` | are you OK | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Sapaa-are_you_OK.wav |
 | `ll-en-okay-pvanp7.opus` | okay | okay | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Pvanp7-okay.wav |
 | `ll-en-okay-unstressed-pvanp7.opus` | okay | okay | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Pvanp7-okay_(unstressed).wav |

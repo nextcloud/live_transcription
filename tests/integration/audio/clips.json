@@ -999,21 +999,6 @@
    "use": "phrase"
   },
   {
-   "file": "ll-en-me-too-nattes-a-chat.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Nattes à chat-me too.wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/LL-Q1860_%28eng%29-Nattes_%C3%A0_chat-me_too.wav",
-   "sha1_of_source": "58d57f0275a8806ea24694b98b57402e278c7b2f",
-   "license": "CC-BY-SA-4.0",
-   "text": "me too",
-   "expect": [
-    "me",
-    "too"
-   ],
-   "sha256": "6f0843be688063bd3d47f793f7f71bc1ac444e2b70b9449be186feebb8baabde",
-   "use": "phrase"
-  },
-  {
    "file": "ll-en-are-you-ok-sapaa.opus",
    "language": "en",
    "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Sapaa-are you OK.wav",
