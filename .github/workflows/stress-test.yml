@@ -374,7 +374,8 @@ jobs:
             sudo -E "$(command -v python3)" live_transcription/tests/integration/stress_call.py \
             --url "$NC_URL" --token "$TOKEN" --speakers "$STRESS_SPEAKERS" --listeners "$STRESS_LISTENERS" \
             --password-prefix '' --minutes "$STRESS_MINUTES" --seed "$STRESS_SEED" \
-            --turn 20 --overlap 5 --pause 10 --start-delay "$STRESS_START_DELAY" --drop-probability 0.15 \
+            --turn 20 --overlap 5 --pause 10 --language-switches 3 --start-delay "$STRESS_START_DELAY" \
+            --drop-probability 0.15 \
             --uid "$(id -u)" --gid "$(id -g)" --out "$BG_DIR/stress"
           sleep "$STRESS_WARMUP"
           # until 10 s before the schedule ends, when the participants start to leave

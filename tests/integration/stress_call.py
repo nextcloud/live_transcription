@@ -19,10 +19,10 @@ k % S and lasts --turn seconds. The next turn starts --overlap seconds before th
 one ends, and after every second turn nobody speaks for --pause seconds.
 
 Each turn plays one recording of --clips (audio/clips.json), from its start and looped for
-the length of the turn. The recordings are shuffled with --seed and dealt so that a turn
-has neither the language of the turn before it nor that of its speaker's previous turn:
-the language changes every time another speaker starts, and within each speaker's audio
-stream. schedule.json names the recording of each turn.
+the length of the turn. Each speaker starts in a language of its own and keeps it, and the
+whole call has --language-switches turns in which a speaker changes to another language,
+spread over the call. The recordings of a language take turns. The choices derive from
+--seed, and schedule.json names the recording and the language of each turn.
 
 With --drop-probability each participant drops once at a random time: half of the drops
 leave the call cleanly, the other half close the connections without leaving. The
@@ -57,6 +57,7 @@ import signal
 import sys
 import threading
 import time
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -175,35 +176,60 @@ def load_clips(path: Path) -> list[dict]:
 	return clips
 
 
-def deal_clips(clips: list[dict], turns: list[str], seed: str) -> list[dict]:
+def plan_languages(turns: list[str], languages: list[str], switches: int, rng: random.Random) -> list[str]:
+	"""The language of each turn, given as the list of the speakers of the turns.
+
+	Each speaker starts in a language of its own, if there are enough, and keeps it. In `switches`
+	turns of the whole call a speaker changes to a language that no speaker speaks at that time.
+	The switches are spread over the call: the turns that can switch, every turn of a speaker
+	after its first, are split into `switches` equal parts, and one turn of each part switches.
+	"""
+	speakers = list(dict.fromkeys(turns))
+	start = rng.sample(languages, len(speakers)) if len(languages) >= len(speakers) \
+		else [languages[i % len(languages)] for i in range(len(speakers))]
+	current = dict(zip(speakers, start, strict=True))
+	seen: set[str] = set()
+	eligible = []
+	for k, speaker in enumerate(turns):
+		if speaker in seen:
+			eligible.append(k)
+		seen.add(speaker)
+	switches = min(switches, len(eligible))
+	switch_at = {rng.choice(eligible[i * len(eligible) // switches:(i + 1) * len(eligible) // switches])
+		for i in range(switches)}
+	plan = []
+	for k, speaker in enumerate(turns):
+		if k in switch_at:
+			free = [lang for lang in languages if lang not in current.values()]
+			current[speaker] = rng.choice(free or [lang for lang in languages if lang != current[speaker]])
+		plan.append(current[speaker])
+	return plan
+
+
+def deal_clips(clips: list[dict], turns: list[str], seed: str, switches: int) -> list[dict]:
 	"""One recording for each turn, given as the list of the speakers of the turns.
 
-	Shuffled, every recording once before any repeats. A turn has neither the language of the turn
-	before it nor that of its speaker's previous turn, so the language changes when the other
-	speaker starts and also within the audio stream of each speaker.
+	The language of each turn comes from plan_languages. The recordings of a language take turns in
+	a shuffled order, so a speaker that keeps its language plays another recording in each turn when
+	its language has more than one.
 	"""
 	rng = random.Random(f"{seed}/clips")  # noqa: S311 - a reproducible test schedule, not a secret
-	dealt: list[dict] = []
-	deck: list[dict] = []
-	last_of: dict[str, str] = {}
-	for speaker in turns:
-		if not deck:
-			deck = clips[:]
-			rng.shuffle(deck)
-		avoid = {dealt[-1]["language"] if dealt else None, last_of.get(speaker)}
-		# the first recording of the deck in another language, else from a fresh shuffle, else any
-		pick = next((c for c in deck if c["language"] not in avoid), None)
-		if pick is None:
-			pick = next((c for c in rng.sample(clips, len(clips)) if c["language"] not in avoid), deck[0])
-		else:
-			deck.remove(pick)
-		dealt.append(pick)
-		last_of[speaker] = pick["language"]
+	by_language: dict[str, list[dict]] = {}
+	for clip in clips:
+		by_language.setdefault(clip["language"], []).append(clip)
+	for recordings in by_language.values():
+		rng.shuffle(recordings)
+	dealt_of = Counter()
+	dealt = []
+	for language in plan_languages(turns, sorted(by_language), switches, rng):
+		recordings = by_language[language]
+		dealt.append(recordings[dealt_of[language] % len(recordings)])
+		dealt_of[language] += 1
 	return dealt
 
 
 def schedule(t0: float, duration: float, speakers: int, turn: float, overlap: float, pause: float,
-		clips: list[dict] | None = None, seed: str = "") -> list[dict]:
+		clips: list[dict] | None = None, seed: str = "", switches: int = 0) -> list[dict]:
 	"""The speaking windows of the call, in epoch seconds, each with the recording it plays."""
 	period = 2 * turn - overlap + pause
 	windows = []
@@ -213,7 +239,8 @@ def schedule(t0: float, duration: float, speakers: int, turn: float, overlap: fl
 			"end": t0 + min(start + turn, duration)})
 		k += 1
 	if clips:
-		for window, clip in zip(windows, deal_clips(clips, [w["speaker"] for w in windows], seed), strict=True):
+		dealt = deal_clips(clips, [w["speaker"] for w in windows], seed, switches)
+		for window, clip in zip(windows, dealt, strict=True):
 			window.update(clip=clip["file"], language=clip["language"])
 	return windows
 
@@ -232,6 +259,7 @@ class Config:
 	drop_probability: float
 	seed: str
 	out: Path
+	language_switches: int
 
 
 @dataclass
@@ -757,7 +785,8 @@ def run_participant(p: Participant, cfg: Config, shared: Shared, stop: threading
 	if isinstance(p, Speaker):
 		# the same schedule as schedule.json: the seed deals the same recordings in every process
 		p.windows.extend((w["start"], w["end"], w["clip"]) for w in schedule(
-			t0, cfg.duration, len(cfg.speakers), cfg.turn, cfg.overlap, cfg.pause, cfg.clips, cfg.seed)
+			t0, cfg.duration, len(cfg.speakers), cfg.turn, cfg.overlap, cfg.pause, cfg.clips, cfg.seed,
+			cfg.language_switches)
 			if w["speaker"] == p.user)
 	if not in_call(p, cfg, shared, stop, t0):
 		return 2
@@ -950,7 +979,7 @@ class Orchestrator:
 		t0 = time.time() + self.args.start_delay
 		end = t0 + self.cfg.duration
 		self.write_json("schedule.json", schedule(t0, self.cfg.duration, self.args.speakers, self.cfg.turn,
-			self.cfg.overlap, self.cfg.pause, self.cfg.clips, self.cfg.seed))
+			self.cfg.overlap, self.cfg.pause, self.cfg.clips, self.cfg.seed, self.cfg.language_switches))
 		self.shared.start.value = t0
 		self.shared.go.set()
 		self.plan_outages(t0)
@@ -1003,6 +1032,8 @@ def main() -> int:
 	parser.add_argument("--turn", type=float, default=20, help="seconds of one speaking turn")
 	parser.add_argument("--overlap", type=float, default=5, help="seconds in which two turns overlap")
 	parser.add_argument("--pause", type=float, default=10, help="seconds of silence after every second turn")
+	parser.add_argument("--language-switches", type=int, default=3,
+		help="turns of the whole call in which a speaker changes its language")
 	parser.add_argument("--start-delay", type=float, default=START_DELAY,
 		help="seconds between READY and the first speaking window")
 	parser.add_argument("--drop-probability", type=float, default=0.15)
@@ -1034,7 +1065,7 @@ def main() -> int:
 	cfg = Config(url=args.url, token=args.token, password_prefix=args.password_prefix, clips=load_clips(args.clips),
 		speakers=[speaker_user(i) for i in range(args.speakers)], duration=args.minutes * 60, turn=args.turn,
 		overlap=args.overlap, pause=args.pause, drop_probability=args.drop_probability,
-		seed=seed, out=args.out)
+		seed=seed, out=args.out, language_switches=args.language_switches)
 	return Orchestrator(args, cfg).run()
 
 
