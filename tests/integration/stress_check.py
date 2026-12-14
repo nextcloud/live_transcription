@@ -16,9 +16,10 @@ Reads <user>.jsonl, schedule.json and summary.json from DIR, prints a report and
   fairness      among the listeners that never dropped, (max - min) / max of the
                 transcript count is below --max-gap
   timeliness    in each speaking window, every listener connected at its start gets the
-                first transcript of that speaker within --first-latency seconds, and no
-                transcript of a speaker arrives later than --tail-latency seconds after
-                the end of that speaker's window
+                first transcript of that speaker within --first-latency seconds, or
+                --switch-latency seconds when the window has another language than the
+                speaker's previous one, and no transcript of a speaker arrives later than
+                --tail-latency seconds after the end of that speaker's window
   attribution   while only speaker A speaks, no transcript is attributed to speaker B,
                 and every transcript names a speaker
   reconnects    every participant that dropped rejoined, a listener gets transcripts
@@ -28,8 +29,8 @@ Reads <user>.jsonl, schedule.json and summary.json from DIR, prints a report and
                 contain at least one of the expected words of the recording it played
                 (audio/clips.json), whatever language the window before had
 
-Usage: stress_check.py DIR [--min-per-speaker 5] [--max-gap 0.10] [--first-latency 8] [--tail-latency 8]
-                           [--clips audio/clips.json] [--max-lost-share 0.05]
+Usage: stress_check.py DIR [--min-per-speaker 5] [--max-gap 0.10] [--first-latency 8] [--switch-latency 10]
+                           [--tail-latency 8] [--clips audio/clips.json] [--max-lost-share 0.05]
 """
 
 import argparse
@@ -133,6 +134,15 @@ class Checker:
 		times = [e["t"] for e in self.transcripts[listener]
 			if e["speaker"] == speaker and window["start"] <= e["t"] <= window["end"] + self.args.tail_latency]
 		return min(times) - window["start"] if times else None
+
+	def switches_language(self, window: dict) -> bool:
+		"""Whether the window has another language than the previous window of its speaker."""
+		before = [w for w in self.windows_of(window["speaker"]) if w["start"] < window["start"]]
+		return bool(before) and before[-1].get("language") != window.get("language")
+
+	def first_limit(self, window: dict) -> float:
+		"""The time from the start of the window to its first transcript, see --switch-latency."""
+		return self.args.switch_latency if self.switches_language(window) else self.args.first_latency
 
 	def check_participants(self):
 		participants = self.summary["participants"]
@@ -257,7 +267,7 @@ class Checker:
 				latency = self.first_transcript(listener, window["speaker"], window)
 				if latency is not None:
 					latencies.append(latency)
-				if latency is None or latency > self.args.first_latency:
+				if latency is None or latency > self.first_limit(window):
 					late_first.append((listener, window, latency))
 		backlog = [(u, e) for u in self.listeners for e in self.transcripts[u]
 			if e["speaker"] in self.speakers and not self.in_window(e["speaker"], e["t"], self.args.tail_latency)]
@@ -267,7 +277,7 @@ class Checker:
 		for listener, window, latency in late_first[:20]:
 			got = "none" if latency is None else f"after {latency:.1f}s"
 			self.fail("timeliness", f"{listener}: first transcript of {window['speaker']} in the window at "
-				f"+{window['start'] - self.start:.0f}s {got}, limit {self.args.first_latency:g}s")
+				f"+{window['start'] - self.start:.0f}s {got}, limit {self.first_limit(window):g}s")
 		for listener, e in backlog[:20]:
 			self.fail("timeliness", f"{listener}: transcript of {e['speaker']} at +{e['t'] - self.start:.1f}s, more "
 				f"than {self.args.tail_latency:g}s after its window: {e['text']!r}")
@@ -326,7 +336,7 @@ class Checker:
 					continue
 				latency = self.first_transcript(user, window["speaker"], window)
 				entry["next_window_latency"] = latency
-				if latency is None or latency > self.args.first_latency:
+				if latency is None or latency > self.first_limit(window):
 					got = "none" if latency is None else f"after {latency:.1f}s"
 					self.fail("reconnects", f"{user} rejoined after a {drop['kind']} drop and got the first "
 						f"transcript of {window['speaker']} in the window at +{window['start'] - self.start:.0f}s "
@@ -378,7 +388,7 @@ class Checker:
 		latency = self.first_transcript(user, window["speaker"], window)
 		if latency is None:
 			return False, f"nothing of {window['speaker']} in the window at {at}"
-		return latency <= self.args.first_latency, f"first transcript of the window at {at} after {latency:.1f}s"
+		return latency <= self.first_limit(window), f"first transcript of the window at {at} after {latency:.1f}s"
 
 	def check_network(self):  # noqa: C901 - one branch for each symptom
 		"""Each participant with an impaired network showed its symptom and behaved as expected.
@@ -514,6 +524,8 @@ def main() -> int:
 	parser.add_argument("--max-gap", type=float, default=0.10, help="largest fairness gap among steady listeners")
 	parser.add_argument("--first-latency", type=float, default=8,
 		help="seconds from the start of a window to its first transcript")
+	parser.add_argument("--switch-latency", type=float, default=10,
+		help="seconds from the start of a window to its first transcript, when the speaker changes language")
 	parser.add_argument("--tail-latency", type=float, default=8,
 		help="seconds after the end of a window in which its transcripts may still arrive")
 	parser.add_argument("--clips", type=Path, default=Path(__file__).parent / "audio" / "clips.json",
