@@ -12,10 +12,10 @@ Reads <user>.jsonl, schedule.json and summary.json from DIR, prints a report and
                 of them lost the signaling connection without an outage of their network,
                 and each of those came back and heard, or was heard, in its next window
   delivery      every listener got a final transcript and at least --min-per-speaker
-                transcripts of each speaker
+                transcripts of each speaker that takes turns
   fairness      among the listeners that never dropped, (max - min) / max of the
                 transcript count is below --max-gap
-  timeliness    in each speaking window, every listener connected at its start gets the
+  timeliness    in each turn, every listener connected at its start gets the
                 first transcript of that speaker within --first-latency seconds, or
                 --switch-latency seconds when the window has another language than the
                 speaker's previous one, and no transcript of a speaker arrives later than
@@ -29,9 +29,13 @@ Reads <user>.jsonl, schedule.json and summary.json from DIR, prints a report and
                 the transcripts of its speaker from the start of the recording until
                 --tail-latency after its end contain one of its expected words
                 (audio/clips.json)
+  short         every listener connected from the start of a short utterance of a
+                transient or phrase speaker until --short-latency seconds after its end
+                got a transcript of it in that time with one of its expected words
 
 Usage: stress_check.py DIR [--min-per-speaker 5] [--max-gap 0.10] [--first-latency 8] [--switch-latency 10]
-                           [--tail-latency 8] [--clips audio/clips.json] [--max-lost-share 0.05]
+                           [--tail-latency 8] [--short-latency 8] [--clips audio/clips.json]
+                           [--max-lost-share 0.05]
 """
 
 import argparse
@@ -109,6 +113,11 @@ class Checker:
 		self.start = summary["start"]
 		self.end = summary["end"]
 		self.speakers = summary["speakers"]
+		# the transient and phrase speakers, who say a few short utterances in the whole call
+		self.short_speakers = set(summary.get("short_speakers", []))
+		self.turn_speakers = [s for s in self.speakers if s not in self.short_speakers]
+		self.turns = [w for w in windows if w["speaker"] not in self.short_speakers]
+		self.utterances = [w for w in windows if w["speaker"] in self.short_speakers]
 		self.listeners = summary["listeners"]
 		self.intervals = {u: connected_intervals(records[u], self.end) for u in records}
 		self.transcripts = {u: [e for e in records[u] if e["event"] == "transcript"
@@ -226,7 +235,8 @@ class Checker:
 			finals = sum(e["final"] for e in self.transcripts[listener])
 			counts[listener] = {"total": len(self.transcripts[listener]), "finals": finals,
 				**{s: per_speaker[s] for s in self.speakers}}
-			short = [f"{s} {per_speaker[s]}" for s in self.speakers if per_speaker[s] < self.args.min_per_speaker]
+			# the short speakers say too little for a count, check_short covers them
+			short = [f"{s} {per_speaker[s]}" for s in self.turn_speakers if per_speaker[s] < self.args.min_per_speaker]
 			if not finals:
 				self.fail("delivery", f"{listener} got no final transcript")
 			if short:
@@ -257,7 +267,7 @@ class Checker:
 	def check_timeliness(self):
 		latencies = []
 		late_first = []
-		for window in self.windows:
+		for window in self.turns:
 			# a speaker that dropped is not speaking, and the participants leave at the end, so a
 			# window counts when its speaker was in the call until its first transcript was due
 			if not self.heard(window):
@@ -332,7 +342,7 @@ class Checker:
 					self.fail("reconnects", f"{user} rejoined after a {drop['kind']} drop and was not transcribed "
 						f"in its next window at +{window['start'] - self.start:.0f}s")
 			else:
-				window = next((w for w in self.windows if w["start"] >= rejoin["t"] and self.heard(w)), None)
+				window = next((w for w in self.turns if w["start"] >= rejoin["t"] and self.heard(w)), None)
 				if window is None:
 					continue
 				latency = self.first_transcript(user, window["speaker"], window)
@@ -353,7 +363,8 @@ class Checker:
 		"""
 		per_language: dict[str, dict] = {}
 		missing = []
-		for window in self.windows:
+		# check_short covers the short utterances
+		for window in self.turns:
 			if not self.heard(window):
 				continue
 			for played in window.get("clips", []):
@@ -378,9 +389,54 @@ class Checker:
 			self.fail("content", f"{window['speaker']} played {clip['file']} ({clip['language']}) at "
 				f"+{begin - self.start:.0f}s, and no transcript of it contains any of {clip['expect']}")
 
+	def check_short(self):
+		"""Every listener got each short utterance of a transient or phrase speaker, in time.
+
+		A listener connected from the start of the utterance until --short-latency after its end must
+		get transcripts of that speaker in that time that together contain all the expected words of
+		the recording, which are few and short, so one of them alone, such as "i", proves little. A
+		short utterance after a long silence is where the VAD gate and the endpoint of a kept stream
+		can hold words back.
+		"""
+		per_use: dict[str, dict] = {}
+		missed = []
+		for window in self.utterances:
+			if not self.heard(window):
+				continue
+			clip = self.clips[window["clips"][0]["file"]]
+			until = window["start"] + window["clips"][0]["seconds"] + self.args.short_latency
+			stats = per_use.setdefault(window["use"], {"utterances": 0, "listeners": 0, "got": 0, "latencies": []})
+			stats["utterances"] += 1
+			for listener in self.listeners:
+				if not connected(self.intervals[listener], window["start"], until):
+					continue
+				stats["listeners"] += 1
+				heard: set[str] = set()
+				got = None
+				for e in self.transcripts[listener]:
+					if e["speaker"] == window["speaker"] and window["start"] <= e["t"] <= until:
+						heard |= words(e["text"])
+						if all(words(w) <= heard for w in clip["expect"]):
+							got = e
+							break
+				if got is None:
+					missed.append((listener, window, clip))
+				else:
+					stats["got"] += 1
+					stats["latencies"].append(got["t"] - window["start"])
+		for stats in per_use.values():
+			latencies = stats.pop("latencies")
+			stats["p50"], stats["max"] = percentile(latencies, 0.5), max(latencies, default=None)
+		self.report["short"] = per_use
+		for listener, window, clip in missed[:20]:
+			self.fail("short", f"{listener}: no transcript of {window['speaker']} with all of {clip['expect']} within "
+				f"{self.args.short_latency:g}s after {clip['file']} at +{window['start'] - self.start:.0f}s")
+		if len(missed) > 20:
+			self.fail("short", f"{len(missed)} short utterances missed by a listener in total, the first 20 are listed")
+
 	def first_window_after(self, user: str, t: float) -> dict | None:
-		"""The first heard window that starts after t: of the user if a speaker, else of any speaker."""
-		candidates = self.windows_of(user) if user in self.speakers else self.windows
+		"""The first heard window that starts after t: of the user if a speaker, else any turn."""
+		candidates = self.windows_of(user) if user in self.speakers else self.turns
 		return next((w for w in candidates if w["start"] >= t and self.heard(w)), None)
 
 	def recovered(self, user: str, after: float) -> tuple[bool | None, str]:
@@ -466,7 +522,8 @@ class Checker:
 
 	def run(self) -> int:
 		for check in (self.check_participants, self.check_delivery, self.check_fairness, self.check_timeliness,
-				self.check_attribution, self.check_reconnects, self.check_content, self.check_network):
+				self.check_attribution, self.check_reconnects, self.check_content, self.check_short,
+				self.check_network):
 			check()
 		self.report["memory"] = self.summary.get("memory")
 		self.report["failures"] = self.failures
@@ -513,6 +570,9 @@ class Checker:
 		if r.get("content"):
 			print("content: " + ", ".join(f"{lang} {c['matched']}/{c['recordings']}"
 				for lang, c in sorted(r["content"].items())) + " recordings with the expected words")
+		print("".join(f"short: {use}, {s['utterances']} utterances, {s['got']}/{s['listeners']} received, "
+			f"p50 {seconds(s['p50'])}, max {seconds(s['max'])} after the start\n"
+			for use, s in sorted(r.get("short", {}).items())), end="")
 		if r.get("network"):
 			print(f"network: {len(r['network'])} participants with an impaired network")
 			for user, n in sorted(r["network"].items(), key=lambda x: (x[1]["profile"], x[0])):
@@ -538,6 +598,8 @@ def main() -> int:
 		help="seconds from the start of a window to its first transcript, when the speaker changes language")
 	parser.add_argument("--tail-latency", type=float, default=8,
 		help="seconds after the end of a window in which its transcripts may still arrive")
+	parser.add_argument("--short-latency", type=float, default=8,
+		help="seconds after the end of a short utterance in which its transcript must arrive")
 	parser.add_argument("--clips", type=Path, default=Path(__file__).parent / "audio" / "clips.json",
 		help="manifest of the recordings, with the expected words of each")
 	parser.add_argument("--detect-seconds", type=float, default=45,

@@ -75,7 +75,12 @@ jobs:
       BG_DIR: ${{ github.workspace }}/call
       ROOM_NAME: Live transcription stress test
       STRESS_SPEAKERS: 2
+      # speakers that say only "yes" and "okay", once each in the whole call
+      STRESS_TRANSIENT: 3
+      # speakers that say 3 short phrases in the whole call
+      STRESS_PHRASE: 3
       STRESS_LISTENERS: 100
+      STRESS_PARTICIPANTS: 108
       STRESS_MINUTES: 10
       # seconds between READY (all participants joined) and the first speaking window
       STRESS_START_DELAY: 20
@@ -213,10 +218,12 @@ jobs:
           mkdir -p "$BG_DIR"
           python3 live_transcription/tests/integration/stress_call.py --url "$NC_URL" --token unused \
             --seed "$STRESS_SEED" --speakers "$STRESS_SPEAKERS" --listeners "$STRESS_LISTENERS" \
-            --write-plan "$BG_DIR/network-plan.txt"
+            --transient "$STRESS_TRANSIENT" --phrase "$STRESS_PHRASE" --write-plan "$BG_DIR/network-plan.txt"
+          [ "$STRESS_PARTICIPANTS" -eq "$((STRESS_SPEAKERS + STRESS_TRANSIENT + STRESS_PHRASE + STRESS_LISTENERS))" ] \
+            || { echo "::error::STRESS_PARTICIPANTS does not match the speakers and listeners"; exit 1; }
           # the TURN-only firewall lets through TCP to these ports only: Nextcloud and the HPB
           sudo STRESS_TCP_PORTS="${NC_URL##*:},${HPB_URL##*:}" \
-            live_transcription/tests/integration/stress_netns.sh up "$((STRESS_SPEAKERS + STRESS_LISTENERS))" \
+            live_transcription/tests/integration/stress_netns.sh up "$STRESS_PARTICIPANTS" \
             "$BG_DIR/network-plan.txt"
           ip -br addr show ltsbr0
 
@@ -294,19 +301,21 @@ jobs:
       - name: Add the users
         run: |
           for user in $(seq -f 'stress-speaker-%g' 1 "$STRESS_SPEAKERS") \
+            $(seq -f 'stress-transient-%g' 1 "$STRESS_TRANSIENT") $(seq -f 'stress-phrase-%g' 1 "$STRESS_PHRASE") \
             $(seq -f 'stress-listener-%03g' 1 "$STRESS_LISTENERS"); do
             OC_PASS="$user" ./occ user:add --password-from-env --display-name="$user" "$user" > /dev/null
           done
           count=$(./occ user:list --limit 500 --output=json | jq '[keys[] | select(startswith("stress-"))] | length')
           echo "$count stress users"
-          [ "$count" -eq "$((STRESS_SPEAKERS + STRESS_LISTENERS))" ] \
-            || { echo "::error::Expected $((STRESS_SPEAKERS + STRESS_LISTENERS)) stress users"; exit 1; }
+          [ "$count" -eq "$STRESS_PARTICIPANTS" ] || { echo "::error::Expected $STRESS_PARTICIPANTS stress users"; exit 1; }
 
       - name: Create the conversation with the users
         run: |
           speakers=() listeners=()
           for user in $(seq -f 'stress-speaker-%g' 1 "$STRESS_SPEAKERS"); do speakers+=(--user "$user"); done
-          for user in $(seq -f 'stress-listener-%03g' 1 "$STRESS_LISTENERS"); do listeners+=(--user "$user"); done
+          # talk:room:add takes the rest; the transient and phrase speakers are members like the listeners
+          for user in $(seq -f 'stress-transient-%g' 1 "$STRESS_TRANSIENT") $(seq -f 'stress-phrase-%g' 1 "$STRESS_PHRASE") \
+            $(seq -f 'stress-listener-%03g' 1 "$STRESS_LISTENERS"); do listeners+=(--user "$user"); done
           out=$(./occ talk:room:create "$ROOM_NAME" --owner stress-speaker-1 "${speakers[@]}")
           echo "$out"
           token=$(sed -n 's/^Room token: //p' <<< "$out")
@@ -315,8 +324,8 @@ jobs:
           ./occ talk:room:add "$token" "${listeners[@]}"
           room=$(./occ talk:monitor:room "$token" --output=json)
           echo "$room"
-          jq -e --argjson n "$((STRESS_SPEAKERS + STRESS_LISTENERS))" '.attendees >= $n' <<< "$room" > /dev/null \
-            || { echo "::error::The conversation has fewer than $((STRESS_SPEAKERS + STRESS_LISTENERS)) attendees"; exit 1; }
+          jq -e --argjson n "$STRESS_PARTICIPANTS" '.attendees >= $n' <<< "$room" > /dev/null \
+            || { echo "::error::The conversation has fewer than $STRESS_PARTICIPANTS attendees"; exit 1; }
 
       - name: Start the live_transcription container
         run: |
@@ -369,10 +378,11 @@ jobs:
         run: |
           # exits with 1 when calls are in progress
           ./occ talk:active-calls || { echo "::error::A call runs before the test started one"; exit 1; }
-          # 102 participants join 8 at a time, which takes minutes on a busy runner
+          # 108 participants join 8 at a time, which takes minutes on a busy runner
           live_transcription/tests/integration/bg.sh start stress 600 -- \
             sudo -E "$(command -v python3)" live_transcription/tests/integration/stress_call.py \
             --url "$NC_URL" --token "$TOKEN" --speakers "$STRESS_SPEAKERS" --listeners "$STRESS_LISTENERS" \
+            --transient "$STRESS_TRANSIENT" --phrase "$STRESS_PHRASE" \
             --password-prefix '' --minutes "$STRESS_MINUTES" --seed "$STRESS_SEED" \
             --turn 60 --overlap 5 --pause 10 --language-switches 3 --start-delay "$STRESS_START_DELAY" \
             --drop-probability 0.15 \

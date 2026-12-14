@@ -173,18 +173,20 @@ The two Python participants authenticate with an app password. With the login pa
 
 The setup is that of the integration test, with two differences. There is no browser, because a speaker starts the call. Nextcloud and the signaling server listen on all interfaces, and the participants and the app reach both at `10.201.0.1`, the host address of the bridge described below. The app still runs on the host network with `APP_HOST=127.0.0.1`.
 
-The call has 102 users, each with the user name as the password:
+The call has 108 users, each with the user name as the password:
 
 | Users | Do |
 |---|---|
 | `stress-speaker-1`, `stress-speaker-2` | publish speech recordings through the SFU and take turns: each turn lasts 60 s, the next speaker starts 5 s before the current turn ends, so both speak for 5 s, and after every second turn nobody speaks for 10 s. Outside its turns a speaker sends silence, like an open microphone. |
+| `stress-transient-1` .. `stress-transient-3` | publish audio like the speakers and say "yes" once and "okay" once in the whole call, like participants who mostly listen |
+| `stress-phrase-1` .. `stress-phrase-3` | publish audio and say 3 short phrases in the whole call, such as "thank you very much" or "see you soon" |
 | `stress-listener-001` .. `stress-listener-100` | enable live transcription and record every transcript with its speaker and its arrival time |
 
 A turn plays recordings of one language from `tests/integration/audio` one after another, with 1.5 s between them, so a speaker talks for a minute in one language, as in a real call: English, German, Spanish, French, Italian, Russian, Ukrainian and Hindi. The recordings of a language take turns, so the next turn in that language continues with the next recording. Each speaker starts in a language of its own, chosen with the seed, and keeps it, as people in a real call do. Three turns of the whole call change the speaker's language (`--language-switches 3`), one in each third of the call, to a language that nobody speaks at that time. The room has no language set, so the app detects the language of each speaker. `schedule.json` names the language of each turn and each recording it plays, with its offset in the turn. The recordings are single sentences of FLEURS, CC BY 4.0, and a LibriVox recording of a Hindi short story, public domain. `tests/integration/audio/REUSE.md` gives their sources, and `REUSE.toml` declares their licenses. `audio/clips.json` gives for each recording its language, the pinned source, the checksums, the reference transcript and the words that a transcript of it must contain.
 
-`tests/integration/stress_netns.sh up 102` creates a bridge `ltsbr0` with the host address `10.201.0.1/16` and one network namespace for each participant, connected to the bridge with a veth pair. `tests/integration/stress_call.py` forks one process for each participant. Each process enters its own namespace, drops root, and then joins. Thus every participant reaches Nextcloud, the HPB and Janus from its own IP address, and each speaker offers ICE candidates of its own address, like real clients on separate machines. At most 8 participants join or leave at the same time, and the PHP dev server runs 16 workers, so that the requests do not queue behind each other. Janus gathers its ICE candidates on the bridge only (`--ice-enforce-list=ltsbr0`): on the host network it also sees the host end of every veth pair, and with 102 of them libnice aborts when the first speaker publishes.
+`tests/integration/stress_netns.sh up 108` creates a bridge `ltsbr0` with the host address `10.201.0.1/16` and one network namespace for each participant, connected to the bridge with a veth pair. `tests/integration/stress_call.py` forks one process for each participant. Each process enters its own namespace, drops root, and then joins. Thus every participant reaches Nextcloud, the HPB and Janus from its own IP address, and each speaker offers ICE candidates of its own address, like real clients on separate machines. At most 8 participants join or leave at the same time, and the PHP dev server runs 16 workers, so that the requests do not queue behind each other. Janus gathers its ICE candidates on the bridge only (`--ice-enforce-list=ltsbr0`): on the host network it also sees the host end of every veth pair, and with 102 of them libnice aborts when the first speaker publishes.
 
-A listener process is synchronous (`requests` and the synchronous websocket client) and takes about 30 MiB of RSS, 9 MiB of it not shared with the other forks. A speaker also runs aiortc, which needs asyncio, on a thread of its own, and takes about 90 MiB. The 102 processes need about 1 GiB in total.
+A listener process is synchronous (`requests` and the synchronous websocket client) and takes about 30 MiB of RSS, 9 MiB of it not shared with the other forks. A speaker also runs aiortc, which needs asyncio, on a thread of its own, and takes about 90 MiB. The 108 processes need about 1.5 GiB in total.
 
 Each participant drops once at a random point of the call with a probability of 0.15. Half of the drops are clean: the participant leaves the call and the room and closes its websocket. The other half are abrupt: the participant closes its sockets without leaving, and a speaker also stops its peer connection without signaling it. The participant rejoins 2 to 8 s later with a new HPB session, a speaker publishes again and a listener enables transcription again. The random choices derive from `--seed`, which the workflow sets to `run-<run id>` (`STRESS_SEED`), thus a run can be repeated with the same drops, recordings and network profiles.
 
@@ -219,6 +221,7 @@ The test fails when one of these checks fails:
   - Attribution. While only one speaker speaks, and more than 8 s after the turn of the other one ended, a listener gets a transcript attributed to the silent speaker.
   - Reconnects. A participant that dropped did not rejoin, a listener that rejoined got no transcript within 8 s of the next turn, or a speaker that rejoined was not transcribed in its next turn.
   - Content. A turn that was heard played a recording to its end, and no transcript of its speaker from the start of that recording until 8 s after its end contains any of the recording's expected words. This fails when the app keeps the language of the previous turn, or sends a speaker's transcripts in the wrong script.
+  - Short. A listener that was connected during a "yes", an "okay" or a short phrase of a transient or phrase speaker got no transcript of it with one of its expected words within 8 s after it ended. A short utterance after a long silence is where the VAD gate and the endpoint of a kept stream can hold words back. Delivery, fairness, timeliness and reconnects only count the speakers that take turns, because a short speaker says too little for them.
   - Network, for each participant with an impaired profile. A speaker behind the TURN-only firewall must send its media through the TURN relay, and one behind the NAT must not need it. A participant whose network was cut must notice it within 45 s after the network came back, must be back in the call (resumed or with a new session) within 40 s after the network came back, and must hear, or be heard, in its first turn after that. A participant with latency, jitter or loss that lost its signaling connection must recover in the same way, and counts towards the 5 % of the participants check. Latency, jitter and loss fall under the same delivery and timeliness limits as everybody else.
 - `tests/integration/check_memory.sh` samples the anonymous memory of the app container and fails above 50 MiB of growth, on a kill for lack of memory, or on a restart. It starts 160 s after all participants joined, after the first two turns, and runs until 10 s before the schedule ends. The app and the ASR server allocate while they transcribe the first turns, and the check would count that warm-up as growth if it started earlier.
 - The app log, `docker logs live_transcription` and `lt.log`, contains `Timeout while sending`, `Error in Transcriber`, `Traceback` or `Cannot continue further`. The workflow prints the matching lines.
@@ -233,13 +236,13 @@ To run it locally, set up Postgres, Nextcloud with Talk and AppAPI, the HPB, cot
 ```bash
 SEED=local-1
 python3 tests/integration/stress_call.py --url http://10.201.0.1:8080 --token unused --seed "$SEED" \
-  --speakers 2 --listeners 100 --write-plan network-plan.txt
-sudo tests/integration/stress_netns.sh up 102 network-plan.txt
+  --speakers 2 --transient 3 --phrase 3 --listeners 100 --write-plan network-plan.txt
+sudo tests/integration/stress_netns.sh up 108 network-plan.txt
 # Postgres, coturn, the HPB, Nextcloud with the STUN and TURN server, the users, the conversation
 # and the app as in the workflow
 mkdir -p call/stress
 sudo -E "$(command -v python3)" tests/integration/stress_call.py --url http://10.201.0.1:8080 --token "$TOKEN" \
-  --speakers 2 --listeners 100 --password-prefix '' --minutes 10 --seed "$SEED" \
+  --speakers 2 --transient 3 --phrase 3 --listeners 100 --password-prefix '' --minutes 10 --seed "$SEED" \
   --turn 60 --overlap 5 --pause 10 --language-switches 3 --start-delay 20 --drop-probability 0.15 \
   --uid "$(id -u)" --gid "$(id -g)" --out call/stress > call/stress.log 2>&1 &
 # once stress.log shows READY: the warm-up, then the memory check until the schedule ends

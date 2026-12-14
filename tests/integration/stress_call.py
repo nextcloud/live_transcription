@@ -98,6 +98,12 @@ PING_TIMEOUT = None
 RECONNECT_DELAYS = (1, 2, 4, 8, 16)
 # seconds of silence after each recording of a turn, as talk_participant.LOOP_GAP_SECONDS
 LOOP_GAP = 1.5
+# a phrase speaker says this many short phrases in the whole call
+PHRASES_PER_SPEAKER = 3
+# seconds between the starts of two short utterances at least, more than a first transcript may take
+SHORT_SPACING = 12
+# no short utterance in the first and the last seconds of the call
+SHORT_MARGIN = 15
 # The HPB keeps the session of a closed connection for 30 s, so a resume within that time works.
 RESUME_WINDOW = 30
 # a silent outage starts this long before the end at the latest
@@ -126,13 +132,29 @@ def speaker_user(i: int) -> str:
 	return f"stress-speaker-{i + 1}"
 
 
+def transient_user(i: int) -> str:
+	return f"stress-transient-{i + 1}"
+
+
+def phrase_user(i: int) -> str:
+	return f"stress-phrase-{i + 1}"
+
+
 def listener_user(i: int) -> str:
 	return f"stress-listener-{i + 1:03d}"
 
 
-def participants(speakers: int, listeners: int) -> list[tuple[str, str]]:
-	"""(role, user) of every participant; participant k uses namespace lts-k."""
+def short_users(transient: int, phrase: int) -> list[str]:
+	return [transient_user(i) for i in range(transient)] + [phrase_user(i) for i in range(phrase)]
+
+
+def participants(speakers: int, listeners: int, transient: int = 0, phrase: int = 0) -> list[tuple[str, str]]:
+	"""(role, user) of every participant; participant k uses namespace lts-k.
+
+	The transient and phrase speakers publish audio like the speakers, thus have the speaker role.
+	"""
 	return ([("speaker", speaker_user(i)) for i in range(speakers)]
+		+ [("speaker", user) for user in short_users(transient, phrase)]
 		+ [("listener", listener_user(i)) for i in range(listeners)])
 
 
@@ -239,7 +261,9 @@ def deal_clips(clips: list[dict], windows: list[dict], seed: str, switches: int)
 	rng = random.Random(f"{seed}/clips")  # noqa: S311 - a reproducible test schedule, not a secret
 	by_language: dict[str, list[dict]] = {}
 	for clip in clips:
-		by_language.setdefault(clip["language"], []).append(clip)
+		# the short utterances have a use of their own, see plan_short
+		if "use" not in clip:
+			by_language.setdefault(clip["language"], []).append(clip)
 	for recordings in by_language.values():
 		rng.shuffle(recordings)
 	dealt_of = Counter()
@@ -274,12 +298,67 @@ def schedule(t0: float, duration: float, speakers: int, turn: float, overlap: fl
 	return windows
 
 
+def plan_short(t0: float, duration: float, transient: int, phrase: int, clips: list[dict], seed: str) -> list[dict]:
+	"""The windows of the transient and the phrase speakers, in epoch seconds.
+
+	A transient speaker says "yes" once and later "okay" once in the whole call, and a phrase
+	speaker says PHRASES_PER_SPEAKER short phrases, like participants who mostly listen. The
+	recordings of each kind take turns, so the speakers use different voices where there are
+	enough. Each utterance starts at a random time, at least SHORT_SPACING seconds from any other
+	short one, so a late transcript cannot be taken for the next one. They fall in the turns of
+	the speakers as well as in the pauses, as a "yes" in a real call does.
+
+	The "yes" of a transient speaker comes first: the model writes no word for any isolated "okay"
+	recording of audio/ on a fresh stream after silence, and only 8 of 15 for an "okay" after a
+	"yes" of another speaker on the same stream, in-process. Those 8 are the "okay" recordings here.
+	"""
+	rng = random.Random(f"{seed}/short")  # noqa: S311 - a reproducible test schedule, not a secret
+	of_use: dict[str, list[dict]] = {}
+	for clip in clips:
+		if "use" in clip:
+			of_use.setdefault(clip["use"], []).append(clip)
+	for recordings in of_use.values():
+		rng.shuffle(recordings)
+	dealt_of = Counter()
+
+	def deal(use: str) -> dict:
+		recordings = of_use.get(use)
+		if not recordings:
+			raise ValueError(f"no recording with use {use!r} in the clips")
+		clip = recordings[dealt_of[use] % len(recordings)]
+		dealt_of[use] += 1
+		return clip
+
+	utterances = [(transient_user(i), deal(use)) for i in range(transient) for use in ("yes", "okay")]
+	utterances += [(phrase_user(i), deal("phrase")) for i in range(phrase) for _ in range(PHRASES_PER_SPEAKER)]
+	rng.shuffle(utterances)
+	# the earliest start and the room each one needs, so the last one ends with time for its transcript
+	first, last = SHORT_MARGIN, duration - SHORT_MARGIN
+	if len(utterances) * SHORT_SPACING > last - first:
+		raise ValueError(f"{len(utterances)} short utterances do not fit {SHORT_SPACING}s apart in {duration:g}s")
+	# evenly spaced slots, each moved at random by at most the free time between two
+	slot = (last - first) / len(utterances)
+	slots = [first + k * slot + rng.uniform(0, slot - SHORT_SPACING) for k in range(len(utterances))]
+	# the earlier of the two slots of a transient speaker gets its "yes"
+	for user in {u for u, c in utterances if c["use"] == "okay"}:
+		mine = [k for k, (u, _) in enumerate(utterances) if u == user]
+		utterances[mine[0]], utterances[mine[1]] = sorted((utterances[k] for k in mine),
+			key=lambda uc: uc[1]["use"] != "yes")
+	windows = []
+	for start, (user, clip) in zip(slots, utterances, strict=True):
+		windows.append({"speaker": user, "start": t0 + start, "end": t0 + start + clip["seconds"] + LOOP_GAP,
+			"language": clip["language"], "use": clip["use"],
+			"clips": [{"file": clip["file"], "at": 0.0, "seconds": clip["seconds"]}]})
+	return windows
+
+
 @dataclass
 class Config:
 	url: str
 	token: str
 	password_prefix: str
 	clips: list[dict]
+	# every user that publishes audio: the speakers that take turns, then the short speakers
 	speakers: list[str]
 	duration: float
 	turn: float
@@ -289,6 +368,19 @@ class Config:
 	seed: str
 	out: Path
 	language_switches: int
+	transient: int
+	phrase: int
+
+	def windows(self, t0: float) -> list[dict]:
+		"""Every speaking window of the call: the turns of the speakers and the short utterances.
+
+		The orchestrator writes these to schedule.json and each speaker plays its own. The seed
+		deals the same recordings in every process.
+		"""
+		turns = schedule(t0, self.duration, len(self.speakers) - self.transient - self.phrase, self.turn,
+			self.overlap, self.pause, self.clips, self.seed, self.language_switches)
+		short = plan_short(t0, self.duration, self.transient, self.phrase, self.clips, self.seed)
+		return sorted(turns + short, key=lambda w: w["start"])
 
 
 @dataclass
@@ -587,9 +679,13 @@ class Speaker(Participant):
 
 		super().__init__(cfg, user, record)
 		self.asyncio = asyncio
-		# every recording decoded once, 48 kHz mono, with the gap of LoopingFileTrack after it
+		# The recordings of its own windows, decoded once, 48 kHz mono, with the gap of
+		# LoopingFileTrack after it. The recordings do not depend on the start time, so the
+		# windows at t0 = 0 name them. All of them would take approximately 60 MB per speaker.
 		decode = scheduled_track_class()[1]
-		self.pcm = {clip["file"]: decode(clip["path"]) for clip in cfg.clips}
+		paths = {clip["file"]: clip["path"] for clip in cfg.clips}
+		mine = {c["file"] for w in cfg.windows(0) if w["speaker"] == user for c in w["clips"]}
+		self.pcm = {file: decode(paths[file]) for file in mine}
 		self.windows: list[tuple[float, float, list[dict]]] = []
 		self.pc = None
 		self.answered = threading.Event()
@@ -716,6 +812,10 @@ def join_with_retry(p: Participant, shared: Shared, event: str, stop: threading.
 
 
 def plan_drop(cfg: Config, user: str, t0: float) -> tuple[float, str, float] | None:
+	# A short speaker has a few utterances only, and check_short measures each of them. The
+	# listeners and the speakers that take turns cover the drops.
+	if user in cfg.speakers[len(cfg.speakers) - cfg.transient - cfg.phrase:]:
+		return None
 	rng = random.Random(f"{cfg.seed}/{user}")  # noqa: S311 - a reproducible test schedule, not a secret
 	if rng.random() >= cfg.drop_probability:
 		return None
@@ -816,11 +916,7 @@ def run_participant(p: Participant, cfg: Config, shared: Shared, stop: threading
 			return 0
 	t0 = shared.start.value
 	if isinstance(p, Speaker):
-		# the same schedule as schedule.json: the seed deals the same recordings in every process
-		p.windows.extend((w["start"], w["end"], w["clips"]) for w in schedule(
-			t0, cfg.duration, len(cfg.speakers), cfg.turn, cfg.overlap, cfg.pause, cfg.clips, cfg.seed,
-			cfg.language_switches)
-			if w["speaker"] == p.user)
+		p.windows.extend((w["start"], w["end"], w["clips"]) for w in cfg.windows(t0) if w["speaker"] == p.user)
 	if not in_call(p, cfg, shared, stop, t0):
 		return 2
 
@@ -871,7 +967,7 @@ class Orchestrator:
 		self.ctx = multiprocessing.get_context("fork")
 		self.shared = Shared(joined=self.ctx.Queue(), join_gate=self.ctx.Semaphore(MAX_PARALLEL_JOINS),
 			start=self.ctx.Value("d", 0.0), go=self.ctx.Event())
-		self.participants = participants(args.speakers, args.listeners)
+		self.participants = participants(args.speakers, args.listeners, args.transient, args.phrase)
 		self.profiles = assign_profiles([u for _, u in self.participants], cfg.seed)
 		self.procs: dict[str, multiprocessing.Process] = {}
 		self.memory: dict[str, dict[str, int]] = {}
@@ -1011,8 +1107,7 @@ class Orchestrator:
 
 		t0 = time.time() + self.args.start_delay
 		end = t0 + self.cfg.duration
-		self.write_json("schedule.json", schedule(t0, self.cfg.duration, self.args.speakers, self.cfg.turn,
-			self.cfg.overlap, self.cfg.pause, self.cfg.clips, self.cfg.seed, self.cfg.language_switches))
+		self.write_json("schedule.json", self.cfg.windows(t0))
 		self.shared.start.value = t0
 		self.shared.go.set()
 		self.plan_outages(t0)
@@ -1041,6 +1136,7 @@ class Orchestrator:
 			"token": self.cfg.token, "seed": self.cfg.seed, "start": t0, "end": end,
 			"stopped_early": self.stopped.is_set(),
 			"speakers": [u for r, u in self.participants if r == "speaker"],
+			"short_speakers": short_users(self.cfg.transient, self.cfg.phrase),
 			"listeners": [u for r, u in self.participants if r == "listener"],
 			"turn": self.cfg.turn, "overlap": self.cfg.overlap, "pause": self.cfg.pause,
 			"drop_probability": self.cfg.drop_probability, "all_joined": all_joined,
@@ -1057,6 +1153,10 @@ def main() -> int:
 	parser.add_argument("--url", required=True, help="Nextcloud base URL, reachable from the namespaces")
 	parser.add_argument("--token", required=True, help="conversation token")
 	parser.add_argument("--speakers", type=int, default=2)
+	parser.add_argument("--transient", type=int, default=0,
+		help="speakers that say only yes and okay, once each in the whole call")
+	parser.add_argument("--phrase", type=int, default=0,
+		help=f"speakers that say {PHRASES_PER_SPEAKER} short phrases in the whole call")
 	parser.add_argument("--listeners", type=int, default=100)
 	parser.add_argument("--password-prefix", default="", help="the password of each user is this prefix + user name")
 	parser.add_argument("--clips", type=Path, default=Path(__file__).parent / "audio" / "clips.json",
@@ -1079,7 +1179,7 @@ def main() -> int:
 	args = parser.parse_args()
 	seed = args.seed or hashlib.sha256(args.token.encode()).hexdigest()[:16]
 	if args.write_plan:
-		users = [u for _, u in participants(args.speakers, args.listeners)]
+		users = [u for _, u in participants(args.speakers, args.listeners, args.transient, args.phrase)]
 		profiles = assign_profiles(users, seed)
 		args.write_plan.write_text("".join(f"{k} {NETWORK_PROFILES[profiles[u]][1]}\n" for k, u in enumerate(users)
 			if NETWORK_PROFILES[profiles[u]][1] != "direct"))
@@ -1090,15 +1190,17 @@ def main() -> int:
 		parser.error("needs root to enter the network namespaces")
 	if not 0 <= args.overlap < args.turn:
 		parser.error("--overlap must be shorter than --turn")
-	if args.speakers < 1 or args.listeners < 0:
+	if args.speakers < 1 or args.listeners < 0 or args.transient < 0 or args.phrase < 0:
 		parser.error("needs at least one speaker")
 
 	args.out.mkdir(parents=True, exist_ok=True)
 	os.chown(args.out, args.uid, args.gid)
 	cfg = Config(url=args.url, token=args.token, password_prefix=args.password_prefix, clips=load_clips(args.clips),
-		speakers=[speaker_user(i) for i in range(args.speakers)], duration=args.minutes * 60, turn=args.turn,
+		speakers=[speaker_user(i) for i in range(args.speakers)] + short_users(args.transient, args.phrase),
+		duration=args.minutes * 60, turn=args.turn,
 		overlap=args.overlap, pause=args.pause, drop_probability=args.drop_probability,
-		seed=seed, out=args.out, language_switches=args.language_switches)
+		seed=seed, out=args.out, language_switches=args.language_switches, transient=args.transient,
+		phrase=args.phrase)
 	return Orchestrator(args, cfg).run()
 
 

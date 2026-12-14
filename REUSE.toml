@@ -24,6 +24,23 @@ precedence = "override"
 SPDX-FileCopyrightText = "LibriVox (https://librivox.org), read by Sonali Ekka"
 SPDX-License-Identifier = "CC-PDM-1.0"
 
+# the speakers are named in each file name, see tests/integration/audio/REUSE.md
+[[annotations]]
+path = ["tests/integration/audio/ll-en-*-flame-not-lame.opus", "tests/integration/audio/ll-en-*-grendelkhan.opus",
+  "tests/integration/audio/ll-en-*-letsgoleelee.opus", "tests/integration/audio/ll-en-*-pvanp7.opus",
+  "tests/integration/audio/ll-en-*-sapaa.opus", "tests/integration/audio/ll-en-*-she-animates.opus",
+  "tests/integration/audio/ll-en-*-wodencafe.opus"]
+precedence = "override"
+SPDX-FileCopyrightText = "LinguaLibre speakers on Wikimedia Commons (https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation-eng)"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = ["tests/integration/audio/ll-en-*-back-ache.opus", "tests/integration/audio/ll-en-*-nattes-a-chat.opus",
+  "tests/integration/audio/ll-en-*-vealhurl.opus"]
+precedence = "override"
+SPDX-FileCopyrightText = "LinguaLibre speakers Back ache, Nattes à chat and Vealhurl on Wikimedia Commons"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
 [[annotations]]
 path = "tests/integration/audio/clips.json"
 precedence = "aggregate"
