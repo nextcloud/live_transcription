@@ -6,12 +6,43 @@
 
 [![REUSE status](https://api.reuse.software/badge/github.com/nextcloud/live_transcription)](https://api.reuse.software/info/github.com/nextcloud/live_transcription)
 
-Provides live transcriptions in Nextcloud Talk calls. High-performance backend (HPB) is required for this app to work.
+Provides live transcriptions and translations in Nextcloud Talk calls. High-performance backend (HPB) is required for this app to work.  
+And a translation provider for the translation feature to work: https://docs.nextcloud.com/server/latest/admin_manual/ai/overview.html#ai-overview-feature-matrix
+
+### Install
 
 The installation steps can be found here: https://docs.nextcloud.com/server/latest/admin_manual/ai/app_live_transcription.html#installation
 
 > [!IMPORTANT]
 > Environment variables "LT_HPB_URL" and "LT_INTERNAL_SECRET" are required to be set in "Deploy Options" near the "Deploy and Enable" button before the install.
+
+### Upgrade from a version before 3.0.0
+
+Versions before 3.0.0 used Vosk and downloaded 6.3 GB of Vosk models into the app's
+persistent storage. On its first start, 3.0.0 deletes them: the `vosk-model-*` folders,
+and the `README.md`, `.gitattributes` and `.cache/huggingface` that came with them.
+
+### Using an external speech recognition server
+
+Set `LT_DISABLE_INTERNAL_ASR=true` and point `LT_ASR_SERVER_URL` at your own server.
+The server must answer **exactly one** JSON message per binary audio frame, because the client
+blocks on a reply after every frame:
+
+```
+C->S  {"config": {"language": "en", "sample_rate": 48000}}
+S->C  {"success": true}
+C->S  <binary s16le mono PCM>
+S->C  {"partial": "..."}  or  {"text": "..."}     one, per frame
+C->S  {"eof": 1}
+S->C  {"text": "..."}
+```
+
+`{"text": ...}` is final text, which triggers translation. It is sent at a pause, and
+also after 10 s of speech without one, in which case it carries the words decided so
+far and the next partials continue from there.
+`{"partial": ...}` is interim text that follows the last final.
+
+See [doc/speech_recognition.md](doc/speech_recognition.md) for the speech recognition engine, sizing and image variants.
 
 ### Environment variables
 
@@ -33,7 +64,7 @@ The description of each variable other than AppAPI variables is in the `appinfo/
 2. `python -m venv .venv`
 3. `. .venv/bin/activate`
 4. `pip install -r requirements_dev.txt`
-5. `python ex_app/lib/vosk_server.py`
+5. `python ex_app/lib/asr_server.py`
 
 _in another terminal_
 

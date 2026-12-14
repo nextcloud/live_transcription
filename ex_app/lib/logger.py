@@ -16,7 +16,7 @@ from typing import Literal
 
 from ruamel.yaml import YAML
 
-__all__ = ["ExtraFormatter", "JSONFormatter", "setup_logging"]
+__all__ = ["ExtraFormatter", "JSONFormatter", "env_log_level", "setup_logging"]
 
 LOG_RECORD_BUILTIN_ATTRS = {
 	"args",
@@ -143,6 +143,26 @@ def get_logging_config(config_path: str) -> dict:
 	return config
 
 
+def env_log_level() -> int:
+	"""Level that LT_LOG_LEVEL sets for the app's loggers, INFO when it is unset or unknown.
+
+	Call it after logging is configured, so that the warning for an unknown value is shown.
+	"""
+	name = (os.getenv("LT_LOG_LEVEL") or "INFO").upper()
+	level = logging.getLevelNamesMapping().get(name)
+	if level is None:
+		logging.getLogger("lt").warning("LT_LOG_LEVEL=%r is not a log level, using INFO", name)
+		return logging.INFO
+	return level
+
+
 def setup_logging(config: dict):
 	logging.config.dictConfig(config)
 	logging.Formatter.converter = gmtime
+
+	level = env_log_level()
+	lt_logger = logging.getLogger("lt")
+	lt_logger.setLevel(level)
+	# Lower a handler's own level when needed, so that DEBUG reaches stderr.
+	for handler in lt_logger.handlers:
+		handler.setLevel(min(handler.level, level))
