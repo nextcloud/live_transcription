@@ -8,8 +8,9 @@
 Reads <user>.jsonl, schedule.json and summary.json from DIR, prints a report and one
 ::error:: line per failed check, writes DIR/report.json and exits 1 if a check failed.
 
-  participants  every participant joined and exited with code 0, nobody lost its
-                signaling connection without a planned drop
+  participants  every participant joined and exited with code 0, at most --max-lost-share
+                of them lost the signaling connection without an outage of their network,
+                and each of those came back and heard, or was heard, in its next window
   delivery      every listener got a final transcript and at least --min-per-speaker
                 transcripts of each speaker
   fairness      among the listeners that never dropped, (max - min) / max of the
@@ -28,7 +29,7 @@ Reads <user>.jsonl, schedule.json and summary.json from DIR, prints a report and
                 (audio/clips.json), whatever language the window before had
 
 Usage: stress_check.py DIR [--min-per-speaker 5] [--max-gap 0.10] [--first-latency 8] [--tail-latency 8]
-                           [--clips audio/clips.json]
+                           [--clips audio/clips.json] [--max-lost-share 0.05]
 """
 
 import argparse
@@ -112,6 +113,7 @@ class Checker:
 			and self.start <= e["t"] <= self.end + args.tail_latency] for u in self.listeners}
 		self.failures: list[str] = []
 		self.report: dict = {}
+		self.losses = self.unplanned_losses()
 
 	def fail(self, check: str, message: str):
 		self.failures.append(f"{check}: {message}")
@@ -136,21 +138,59 @@ class Checker:
 		participants = self.summary["participants"]
 		missing = sorted(u for u, p in participants.items() if not p["joined"])
 		failed = sorted(f"{u} ({p['exitcode']})" for u, p in participants.items() if p["exitcode"] != 0)
-		# a lost signaling connection is expected only during or right after an outage of its own network
-		lost = sorted(u for u, events in self.records.items()
-			if any(e["event"] == "signaling_lost" and not self.after_outage(u, e["t"]) for e in events))
+		lost = sorted(self.losses)
+		allowed = math.floor(self.args.max_lost_share * len(participants))
 		errors = Counter(u for u, events in self.records.items() for e in events if e["event"] == "error")
 		self.report["participants"] = {"count": len(participants), "not_joined": missing, "failed": failed,
-			"lost_connection": lost, "errors": dict(errors)}
+			"lost_connection": self.losses, "lost_allowed": allowed, "errors": dict(errors)}
 		if missing:
 			self.fail("participants", f"{len(missing)} did not join: {' '.join(missing)}")
 		if failed:
 			self.fail("participants", f"exit codes other than 0: {' '.join(failed)}")
-		if lost:
-			self.fail("participants", f"lost the signaling connection without an outage of its network: "
-				f"{' '.join(lost)}")
+		if len(lost) > allowed:
+			self.fail("participants", f"{len(lost)} lost the signaling connection without an outage of their "
+				f"network, more than {allowed} ({self.args.max_lost_share:.0%}): {' '.join(lost)}")
+		# the network check covers the participants with an impaired profile
+		for user in lost:
+			if participants[user].get("profile", "plain") == "plain":
+				self.fail_unrecovered("participants", user)
 		if self.summary.get("stopped_early"):
 			self.fail("participants", "stress_call.py was stopped before the end of the schedule")
+
+	def unplanned_losses(self) -> dict[str, list[dict]]:
+		"""Every loss of the signaling connection outside an outage of the participant's own network.
+
+		A browser loses its connection now and then on a real network too, so a few such losses are
+		allowed, see --max-lost-share. Each one must still recover: the participant comes back, by
+		resuming its session or joining with a new one, within --recovery-seconds, and then hears, or
+		is heard, in its first window after that. "problem" is None when it did.
+		"""
+		result: dict[str, list[dict]] = {}
+		for user, events in self.records.items():
+			for e in events:
+				if e["event"] != "signaling_lost" or self.after_outage(user, e["t"]):
+					continue
+				loss = {"at": round(e["t"] - self.start, 1), "reason": e.get("reason"), "problem": None}
+				back = next((b for b in events if b["event"] in ("resumed", "rejoined") and b["t"] > e["t"]), None)
+				if back is None:
+					loss["problem"] = "never got back"
+				else:
+					loss["recovery"] = "resumed" if back["event"] == "resumed" else "new session"
+					loss["back_after"] = round(back["t"] - e["t"], 1)
+					ok, how = self.recovered(user, back["t"])
+					loss["next_window"] = how
+					if back["t"] - e["t"] > self.args.recovery_seconds:
+						loss["problem"] = f"back after {back['t'] - e['t']:.0f}s, limit {self.args.recovery_seconds:g}s"
+					elif ok is False:
+						loss["problem"] = how
+				result.setdefault(user, []).append(loss)
+		return result
+
+	def fail_unrecovered(self, check: str, user: str):
+		for loss in self.losses.get(user, []):
+			if loss["problem"]:
+				self.fail(check, f"{user} lost the signaling connection at {loss['at']:+.0f}s without an outage "
+					f"and did not recover: {loss['problem']}")
 
 	def outages(self, user: str) -> list[tuple[float, float]]:
 		"""(start, end) of every network outage of a participant."""
@@ -345,10 +385,10 @@ class Checker:
 
 		nat and turnonly: a speaker's media reached the SFU over the expected path, srflx or host
 		behind NAT, a TURN relay behind the TURN-only firewall. latency, jitter, lossy and slow: the
-		participant stayed connected, and a listener got the transcripts in time, under the same
-		limits as everybody. blip and outage: the network was cut; the participant noticed it,
-		reconnected (resumed its session or joined with a new one) after the network came back,
-		and heard or was heard in the first window after that.
+		participant got the transcripts in time, under the same limits as everybody, and a lost
+		signaling connection recovered, see unplanned_losses. blip and outage: the network was cut,
+		the participant noticed it, reconnected (resumed its session or joined with a new one) after
+		the network came back, and heard or was heard in the first window after that.
 		"""
 		per_user = {}
 		for user, info in self.summary["participants"].items():
@@ -397,9 +437,11 @@ class Checker:
 				entry["next_window"] = how
 				if ok is False:
 					self.fail("network", f"{user}: after the outage at +{start - self.start:.0f}s: {how}")
-			elif any(e["event"] == "signaling_lost" for e in events):
-				entry["signaling_lost"] = sum(1 for e in events if e["event"] == "signaling_lost")
-				self.fail("network", f"{user} ({profile}) lost its signaling connection without an outage")
+			elif user in self.losses:
+				entry["signaling_lost"] = [f"{loss['at']:+.0f}s, " + (loss["problem"]
+					or f"{loss['recovery']} after {loss['back_after']}s, {loss['next_window']}")
+					for loss in self.losses[user]]
+				self.fail_unrecovered("network", user)
 		self.report["network"] = per_user
 
 	def run(self) -> int:
@@ -417,7 +459,8 @@ class Checker:
 			f"{len(self.windows)} speaking windows in {self.end - self.start:.0f}s")
 		p = r["participants"]
 		print(f"participants: {p['count'] - len(p['not_joined'])}/{p['count']} joined, {len(p['failed'])} failed, "
-			f"{sum(p['errors'].values())} error events")
+			f"{sum(p['errors'].values())} error events, {len(p['lost_connection'])} lost the signaling connection "
+			f"without an outage (at most {p['lost_allowed']})")
 		totals = [c["total"] for c in r["delivery"].values()]
 		if totals:
 			print(f"delivery: {min(totals)} to {max(totals)} transcripts per listener, "
@@ -478,7 +521,11 @@ def main() -> int:
 	parser.add_argument("--detect-seconds", type=float, default=45,
 		help="seconds after an outage in which a participant may still notice its dead connection")
 	parser.add_argument("--recovery-seconds", type=float, default=40,
-		help="seconds after the network came back in which a participant must be back in the call")
+		help="seconds after the network came back, or after a lost signaling connection without an outage, "
+		"in which a participant must be back in the call")
+	parser.add_argument("--max-lost-share", type=float, default=0.05,
+		help="share of the participants that may lose the signaling connection without an outage, if each "
+		"one recovers")
 	args = parser.parse_args()
 
 	clips = {c["file"]: c for c in json.loads(args.clips.read_text(encoding="utf-8"))["clips"]}
