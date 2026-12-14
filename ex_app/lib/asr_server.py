@@ -10,11 +10,15 @@ for falls back to automatic detection, and ``eof`` is the only other control
 message:
 
     C->S  {"config": {"language": "en", "sample_rate": 48000}}
-    S->C  {"success": true}
+    S->C  {"success": true[, "text": "..."]}
     C->S  <binary s16le mono PCM>
     S->C  exactly one of {"partial": "..."} | {"text": "..."}
     C->S  {"eof": 1}
     S->C  {"text": "..."}                         then the connection closes
+
+A config message on a connection that already sent audio ends the utterance
+in progress, and the reply carries its words since the last final in "text",
+the same as the reply to eof.
 
 The server must send exactly one reply for each binary frame, because the
 client waits for that reply before it sends the next frame. A text message
@@ -532,7 +536,12 @@ class Session:
 		else:
 			self.__vad.reset()
 
-	async def set_language(self, requested: str, sample_rate: int | None) -> None:
+	async def set_language(self, requested: str, sample_rate: int | None) -> str:
+		"""Switch the language and the sample rate, and return the text since the last final.
+
+		Both need a new stream. The words of the old one that were decoded but not yet sent
+		in a final would be lost with it, so finalise it first and return them.
+		"""
 		language = supported_language(requested)
 		if language != requested:
 			LOGGER.info(
@@ -540,6 +549,9 @@ class Session:
 				requested,
 				extra={"tag": "asr"},
 			)
+
+		# __finalise feeds silence at the old sample rate, thus before the rate changes
+		text = (await self.__run_on_lane(self.__finalise)).strip()
 
 		if sample_rate is not None:
 			rate = sample_rate
@@ -556,8 +568,7 @@ class Session:
 			self.__sample_rate = rate
 
 		self.__language = language
-		# A new stream uses the new prompt from the next chunk, and discards the
-		# buffered audio of the previous language.
+		# A new stream uses the new prompt from the next chunk.
 		await self.__run_on_lane(self.__reset_stream)
 		LOGGER.info(
 			"Language set to %s (prompt %s) at %d Hz",
@@ -566,6 +577,7 @@ class Session:
 			self.__sample_rate,
 			extra={"tag": "asr"},
 		)
+		return text
 
 	def __has_speech(self, pcm: np.ndarray) -> bool:
 		"""Gate on the VAD, which only accepts exact 512-sample windows."""
@@ -799,10 +811,12 @@ async def handle_control(websocket: ws.ServerConnection, session: Session, messa
 			await reject(websocket, str(e), message)
 			return Connection.KEEP_OPEN
 		if language is not None or sample_rate is not None:
-			await session.set_language(language if language is not None else session.language, sample_rate)
+			text = await session.set_language(language if language is not None else session.language, sample_rate)
+		else:
+			text = ""
 		# An unsupported language changes to automatic detection, so a valid
 		# config message always succeeds.
-		await websocket.send(json.dumps({"success": True}))
+		await websocket.send(json.dumps({"success": True, **({"text": text} if text else {})}))
 		return Connection.KEEP_OPEN
 
 	if request.get("eof") == 1:
