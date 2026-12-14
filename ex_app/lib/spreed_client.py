@@ -109,6 +109,8 @@ class SpreedClient:
 		self._reconnect_task: asyncio.Task | None = None
 		# releases started from a done callback, kept here until they finish
 		self._release_tasks: set[asyncio.Task] = set()
+		# the answers that wait for ICE gathering, see handle_offer
+		self._answer_tasks: set[asyncio.Task] = set()
 		self.translate_queue_input: asyncio.Queue = asyncio.Queue()
 		self.translate_queue_output: asyncio.Queue = asyncio.Queue()
 		self.translated_text_sender: asyncio.Task | None = None
@@ -648,8 +650,9 @@ class SpreedClient:
 
 		# A cancelled restart still finishes the release of its connection, which is
 		# no longer in peer_connections. Wait for it, so that close() returns with
-		# every connection closed.
-		release_tasks = list(self._release_tasks)
+		# every connection closed. A cancelled answer leaves its connection in
+		# peer_connections, which the code below closes.
+		release_tasks = list(self._release_tasks) + list(self._answer_tasks)
 		for task in release_tasks:
 			task.cancel()
 		await asyncio.gather(*release_tasks, return_exceptions=True)
@@ -1426,6 +1429,26 @@ class SpreedClient:
 				RTCSessionDescription(type="offer", sdp=message["message"]["data"]["payload"]["sdp"])
 			)
 			answer = await pc.createAnswer()
+		except Exception:
+			# release the peer connection so the next offer is not considered a duplicate
+			LOGGER.exception("Negotiation with %s failed, releasing its peer connection", spkr_sid, extra={
+				"session_id": spkr_sid,
+				"room_token": self.room_token,
+				"tag": "offer",
+			})
+			await self.release_peer_connection(spkr_sid, pc)
+			return
+
+		# Wait for the ICE gathering in setLocalDescription(), up to 5 s when a STUN
+		# server does not answer, in a task. The remote description is set by now,
+		# thus a candidate that the speaker trickles meanwhile reaches the ICE transport.
+		t = asyncio.create_task(self.send_answer(pc, spkr_sid, message, answer))
+		self._answer_tasks.add(t)
+		t.add_done_callback(self._answer_tasks.discard)
+
+	async def send_answer(self, pc: RTCPeerConnection, spkr_sid: str, message: dict, answer) -> None:
+		"""Gather the ICE candidates, then send the answer and the candidates to the speaker."""
+		try:
 			await pc.setLocalDescription(answer)
 			await self.send_offer_answer(
 				message["message"]["data"]["from"],
