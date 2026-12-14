@@ -628,7 +628,7 @@ class Session:
 		# sherpa-onnx counts the silence after the last token, and only a new token
 		# or reset() sets that count back to zero.
 		#
-		# If a new phrase after silence is short, the first decoded chunk as no token yet,
+		# If a new phrase after silence is short, the first decoded chunk has no token yet,
 		# because the encoder only encodes a chunk once part of the next chunk has arrived
 		# due to difference in chunk size of the encoder and what the model expects (320 ms).
 		# Counting this stale endpoint there sent the next chunk through the VAD gate,
