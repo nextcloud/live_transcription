@@ -131,6 +131,18 @@ MAX_UTTERANCE_SECONDS = 600.0
 # behaves the same. See Session.__collect.
 NO_TOKEN_SECONDS = 2.4
 
+# Chunks decoded after a counted endpoint before the VAD gate takes over again.
+# A word that starts in the 1.2 s of silence that rule 2 waits for, such as a
+# "yes" 0.5 s after a sentence, can be in the stream at the endpoint while its
+# token is not out yet, because the encoder only encodes a chunk once part of
+# the next chunk has arrived. Without these chunks the gate asked the VAD about
+# the next chunk, the VAD said silence, and the word came out only when the
+# speaker talked again. With one chunk, a "yes" 0.5 s after a sentence came out
+# in time at all 16 offsets on the 320 ms grid for 4 recordings, against 52 of
+# 64 without. The share of chunks decoded on speech with pauses rose from 66.4 %
+# to 68.4 %, and the leading words lost stayed at 1 or 2 per recording.
+POST_SPEECH_CHUNKS = 1
+
 # Tokens that end a sentence: includes the CJK (Chinese, Japanese, Korean) full stop,
 # fullwidth ? and !, the Devanagari danda and the Arabic question mark.
 SENTENCE_ENDS = (".", "?", "!", "\u3002", "\uff1f", "\uff01", "\u0964", "\u061f")
@@ -479,6 +491,10 @@ class Session:
 		# True after an endpoint, until the next decode. Only then is it safe to
 		# drop silent audio.
 		self.__between_utterances = True
+		# Chunks still to decode after the last counted endpoint, see POST_SPEECH_CHUNKS
+		self.__post_speech = 0
+		# True while __ingest has fed a post-speech chunk that __collect has not read yet
+		self.__post_speech_chunk = False
 		# Audio kept while the gate is closed, to replay before the first
 		# decoded chunk. silero triggers only after approximately 1.5 windows of
 		# speech, so the chunk that opens the gate starts in a word. The trigger
@@ -510,6 +526,8 @@ class Session:
 		self.__stream = self.__create_stream()
 		self.__vad_tail = np.empty(0, dtype=np.float32)
 		self.__between_utterances = True
+		self.__post_speech = 0
+		self.__post_speech_chunk = False
 		self.__pre_speech.clear()
 		self.__sent_tokens = 0
 		self.__since_final = 0.0
@@ -609,7 +627,10 @@ class Session:
 		# sent. Drop silence only after an endpoint. Audio given to the stream
 		# but not decoded only makes a backlog, which is then decoded at the
 		# next word.
-		if self.__between_utterances and not self.__has_speech(pcm):
+		if self.__post_speech > 0:
+			self.__post_speech -= 1
+			self.__post_speech_chunk = True
+		elif self.__between_utterances and not self.__has_speech(pcm):
 			self.__pre_speech.append(pcm)
 			return None
 
@@ -635,6 +656,14 @@ class Session:
 		# Both give the same text, because no inverse text normalisation or
 		# homophone replacer is configured.
 		tokens = self.__recognizer.get_result_all(self.__stream).tokens
+
+		# A post-speech chunk that brought no new token leaves the utterance closed, so the
+		# gate asks the VAD about the next chunk. Otherwise the stale endpoint below would
+		# keep the gate open for NO_TOKEN_SECONDS of silence after every endpoint.
+		post_speech, self.__post_speech_chunk = self.__post_speech_chunk, False
+		if post_speech and len(tokens) == self.__sent_tokens:
+			self.__since_final = 0.0
+			return "", False
 
 		# A kept stream inherits is_endpoint() from the previous utterance, because
 		# sherpa-onnx counts the silence after the last token, and only a new token
@@ -665,6 +694,7 @@ class Session:
 				self.__sent_tokens = len(tokens)
 			self.__between_utterances = True
 			self.__since_final = 0.0
+			self.__post_speech = POST_SPEECH_CHUNKS
 			return text, True
 
 		self.__between_utterances = False
