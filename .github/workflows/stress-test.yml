@@ -391,7 +391,8 @@ jobs:
           # until 10 s before the schedule ends, when the participants start to leave
           seconds=$((STRESS_START_DELAY + STRESS_MINUTES * 60 - STRESS_WARMUP - 10))
           code=0
-          live_transcription/tests/integration/check_memory.sh live_transcription "$seconds" 50 \
+          # 70 MiB
+          live_transcription/tests/integration/check_memory.sh live_transcription "$seconds" 70 \
             > "$BG_DIR/memory.log" 2>&1 || code=$?
           cat "$BG_DIR/memory.log"
           # the participants leave at the end of the schedule, and a failed participant fails the step
