@@ -1474,7 +1474,7 @@ class SpreedClient:
 
 		# @pc.on("icecandidate") may not work as well so we wait for the gathering to complete
 		# https://github.com/aiortc/aiortc/issues/1344
-		waited_for = 0
+		waited_for = 0.0
 		while pc.iceGatheringState != "complete" and waited_for <= ICE_GATHERING_TIMEOUT:
 			await asyncio.sleep(0.2)
 			waited_for += 0.2
