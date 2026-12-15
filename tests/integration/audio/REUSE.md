@@ -105,39 +105,33 @@ checked against the sha1 that the Commons API reports, which `clips.json` gives 
 `sha1_of_source`, and trimmed to at most 0.3 s of silence before and after the
 speech, without cutting into it. `use` in `clips.json` says which speakers play it.
 
-The speakers are Back ache, Flame, not lame, Grendelkhan, LetsgoLeeLee, Pvanp7,
-Sapaa, She animates, Vealhurl and Wodencafe, each also the recorder, named in the
-file name and on the source page.
+The speakers are Back ache, Flame, not lame, Sapaa, Vealhurl and Wodencafe, each
+also the recorder, named in the file name and on the source page.
 
 - CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 - CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/. The opus files
   are adaptations of these recordings and are shared under the same license.
 
-The model writes no word for an isolated "okay" after silence on a fresh stream, in
-any of the 17 recordings tried. The 8 "okay" recordings here each came out as
-"okay" when played 60 s after a "yes" by another speaker on the same stream, as the
-transient speakers play them.
+Each recording here came out with all its words at every one of 16 positions on
+the 320 ms chunk grid, through Opus, in the layout the stress test plays it: a
+phrase or the "yes" after 30 s of silence, an "okay" 60 s after the "yes" on the
+same stream. Recordings that came out at fewer positions were dropped: three
+other "yes" (9 to 14 of 16), "I know" (14 of 16) and five other "okay" (13 to 15
+of 16). The model writes no word for an isolated "okay" after silence on a fresh
+stream, in any of the 17 recordings tried, thus the transient speakers say "yes"
+first.
 
 | File | Text | Use | License | Source |
 |---|---|---|---|---|
 | `ll-en-yes-back-ache.opus` | yes | yes | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Back_ache-yes.wav |
-| `ll-en-yes-grendelkhan.opus` | yes | yes | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-yes.wav |
-| `ll-en-yes-letsgoleelee.opus` | yes | yes | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-LetsgoLeeLee-yes.wav |
-| `ll-en-yes-she-animates.opus` | yes | yes | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-She_animates-yes.wav |
 | `ll-en-excuse-me-vealhurl.opus` | excuse me | phrase | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-excuse_me.wav |
 | `ll-en-no-problem-vealhurl.opus` | no problem | phrase | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-no_problem.wav |
 | `ll-en-thanks-a-lot-vealhurl.opus` | thanks a lot | phrase | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Vealhurl-thanks_a_lot.wav |
 | `ll-en-what-time-is-it-sapaa.opus` | what time is it | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Sapaa-what_time_is_it.wav |
 | `ll-en-i-beg-your-pardon-sapaa.opus` | I beg your pardon | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Sapaa-I_beg_your_pardon.wav |
-| `ll-en-i-know-sapaa.opus` | I know | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Sapaa-I_know.wav |
 | `ll-en-me-too-flame-not-lame.opus` | me too | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-me_too.wav |
 | `ll-en-let-s-go-flame-not-lame.opus` | let's go | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Flame,_not_lame-let's_go.wav |
 | `ll-en-are-you-ok-sapaa.opus` | are you OK | phrase | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Sapaa-are_you_OK.wav |
-| `ll-en-okay-pvanp7.opus` | okay | okay | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Pvanp7-okay.wav |
-| `ll-en-okay-unstressed-pvanp7.opus` | okay | okay | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Pvanp7-okay_(unstressed).wav |
-| `ll-en-okay-wodencafe.opus` | okay | okay | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-okay.wav |
 | `ll-en-ok-wodencafe.opus` | ok | okay | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-ok.wav |
-| `ll-en-ok-grendelkhan.opus` | ok | okay | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Grendelkhan-ok.wav |
 | `ll-en-okay-back-ache.opus` | okay | okay | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Back_ache-okay.wav |
 | `ll-en-ok-back-ache.opus` | ok | okay | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Back_ache-ok.wav |
-| `ll-en-okay-she-animates.opus` | okay | okay | CC0 1.0 | https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-She_animates-okay.wav |

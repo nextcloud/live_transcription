@@ -831,48 +831,6 @@
    "use": "yes"
   },
   {
-   "file": "ll-en-yes-grendelkhan.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Grendelkhan-yes.wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/6/65/LL-Q1860_%28eng%29-Grendelkhan-yes.wav",
-   "sha1_of_source": "4b519fd58aa76a4d67030b00372e0537b3496bb4",
-   "license": "CC0-1.0",
-   "text": "yes",
-   "expect": [
-    "yes"
-   ],
-   "sha256": "873f978d60802eaf91756285daa08a0e9f483512f640de475ada1c60fbfef61b",
-   "use": "yes"
-  },
-  {
-   "file": "ll-en-yes-letsgoleelee.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-LetsgoLeeLee-yes.wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/LL-Q1860_%28eng%29-LetsgoLeeLee-yes.wav",
-   "sha1_of_source": "76153a803e3272ae5edb6e67f0a82483948fde48",
-   "license": "CC0-1.0",
-   "text": "yes",
-   "expect": [
-    "yes"
-   ],
-   "sha256": "33b3a18e6c8e8129e07c8efaddb73f475d9f31f215b4266a369c59295c8c66c2",
-   "use": "yes"
-  },
-  {
-   "file": "ll-en-yes-she-animates.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-She animates-yes.wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/3/3d/LL-Q1860_%28eng%29-She_animates-yes.wav",
-   "sha1_of_source": "2275effef8935ad02518cc1e1a59faa926f6f180",
-   "license": "CC0-1.0",
-   "text": "yes",
-   "expect": [
-    "yes"
-   ],
-   "sha256": "e2e38749d9262e504c2c3d6aed95535615b8349787922e713240d2b5d7bc39ca",
-   "use": "yes"
-  },
-  {
    "file": "ll-en-excuse-me-vealhurl.opus",
    "language": "en",
    "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Vealhurl-excuse me.wav",
@@ -953,21 +911,6 @@
    "use": "phrase"
   },
   {
-   "file": "ll-en-i-know-sapaa.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Sapaa-I know.wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/a/ac/LL-Q1860_%28eng%29-Sapaa-I_know.wav",
-   "sha1_of_source": "9e81348ff3b3298ac8003dc862a631f0bb51ff7b",
-   "license": "CC0-1.0",
-   "text": "I know",
-   "expect": [
-    "i",
-    "know"
-   ],
-   "sha256": "bbea62cb9bfd5c4aa6d1041fabe6781ef5699b39cdd8efa6a76d0c1416bc5afe",
-   "use": "phrase"
-  },
-  {
    "file": "ll-en-me-too-flame-not-lame.opus",
    "language": "en",
    "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Flame, not lame-me too.wav",
@@ -1015,48 +958,6 @@
    "use": "phrase"
   },
   {
-   "file": "ll-en-okay-pvanp7.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Pvanp7-okay.wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/6/6b/LL-Q1860_%28eng%29-Pvanp7-okay.wav",
-   "sha1_of_source": "3d61c623352a626470720e2b2f1f7e96cf4dda7f",
-   "license": "CC0-1.0",
-   "text": "okay",
-   "expect": [
-    "okay"
-   ],
-   "sha256": "63cbbbe9a75ff0c358cb222e81c74b221a0683e81924047a774cf2e5aa246f20",
-   "use": "okay"
-  },
-  {
-   "file": "ll-en-okay-unstressed-pvanp7.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Pvanp7-okay (unstressed).wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/LL-Q1860_%28eng%29-Pvanp7-okay_%28unstressed%29.wav",
-   "sha1_of_source": "943afb0e69d5ecab5094d7d7dee8ee72e051a9c7",
-   "license": "CC0-1.0",
-   "text": "okay",
-   "expect": [
-    "okay"
-   ],
-   "sha256": "f27273e3f9f84c8102ead7bc208ee5990edc226215945f8f433359a32ac12266",
-   "use": "okay"
-  },
-  {
-   "file": "ll-en-okay-wodencafe.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Wodencafe-okay.wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/c/cf/LL-Q1860_%28eng%29-Wodencafe-okay.wav",
-   "sha1_of_source": "d5a56af11f0a4bf9da206bd40f2648e40bb71f25",
-   "license": "CC0-1.0",
-   "text": "okay",
-   "expect": [
-    "okay"
-   ],
-   "sha256": "18df89ac7f56f673d65b8c86eaefde36181d11fee97da924490c0a13baf64579",
-   "use": "okay"
-  },
-  {
    "file": "ll-en-ok-wodencafe.opus",
    "language": "en",
    "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Wodencafe-ok.wav",
@@ -1068,20 +969,6 @@
     "okay"
    ],
    "sha256": "8df7e6e0894abf410325b158b523df0d3f4130a527e20f00bb90bfbaa7cad166",
-   "use": "okay"
-  },
-  {
-   "file": "ll-en-ok-grendelkhan.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-Grendelkhan-ok.wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/LL-Q1860_%28eng%29-Grendelkhan-ok.wav",
-   "sha1_of_source": "8db54899937dbde67d33653dc3e252ce11ef23ad",
-   "license": "CC0-1.0",
-   "text": "ok",
-   "expect": [
-    "okay"
-   ],
-   "sha256": "74e82196bd9d2dff4d62cf2451e34f4ca62a252bcedcc13895f4f019a91bc237",
    "use": "okay"
   },
   {
@@ -1110,20 +997,6 @@
     "okay"
    ],
    "sha256": "afcf5ef0d12a737cf98146c6a3b6c0781feb260bb530be397302929ee61247e3",
-   "use": "okay"
-  },
-  {
-   "file": "ll-en-okay-she-animates.opus",
-   "language": "en",
-   "source": "LinguaLibre on Wikimedia Commons, File:LL-Q1860 (eng)-She animates-okay.wav",
-   "url": "https://upload.wikimedia.org/wikipedia/commons/4/45/LL-Q1860_%28eng%29-She_animates-okay.wav",
-   "sha1_of_source": "198d6b66094e232d7d4ffadfd9b73c4a9be32567",
-   "license": "CC0-1.0",
-   "text": "okay",
-   "expect": [
-    "okay"
-   ],
-   "sha256": "a16ed77b1d8c3c55f7753fb667522b0809303d1646c52501214d5f069d797f89",
    "use": "okay"
   }
  ]

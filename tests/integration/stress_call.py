@@ -104,6 +104,8 @@ PHRASES_PER_SPEAKER = 3
 SHORT_SPACING = 12
 # no short utterance in the first and the last seconds of the call
 SHORT_MARGIN = 15
+# seconds from a transient speaker's "yes" to its "okay" at least, see plan_short
+YES_BEFORE_OKAY = 60
 # The HPB keeps the session of a closed connection for 30 s, so a resume within that time works.
 RESUME_WINDOW = 30
 # a silent outage starts this long before the end at the latest
@@ -308,9 +310,10 @@ def plan_short(t0: float, duration: float, transient: int, phrase: int, clips: l
 	short one, so a late transcript cannot be taken for the next one. They fall in the turns of
 	the speakers as well as in the pauses, as a "yes" in a real call does.
 
-	The "yes" of a transient speaker comes first: the model writes no word for any isolated "okay"
-	recording of audio/ on a fresh stream after silence, and only 8 of 15 for an "okay" after a
-	"yes" of another speaker on the same stream, in-process. Those 8 are the "okay" recordings here.
+	The "yes" of a transient speaker comes first, at least YES_BEFORE_OKAY seconds before its
+	"okay": the model writes no word for any isolated "okay" recording tried on a fresh stream
+	after silence. The "okay" recordings in audio/ came out at all 16 positions of the 320 ms
+	chunk grid 60 s after a "yes" on the same stream, see audio/REUSE.md.
 	"""
 	rng = random.Random(f"{seed}/short")  # noqa: S311 - a reproducible test schedule, not a secret
 	of_use: dict[str, list[dict]] = {}
@@ -339,11 +342,19 @@ def plan_short(t0: float, duration: float, transient: int, phrase: int, clips: l
 	# evenly spaced slots, each moved at random by at most the free time between two
 	slot = (last - first) / len(utterances)
 	slots = [first + k * slot + rng.uniform(0, slot - SHORT_SPACING) for k in range(len(utterances))]
-	# the earlier of the two slots of a transient speaker gets its "yes"
+	# the earlier of the two slots of a transient speaker gets its "yes", and the "okay" moves to
+	# another speaker's later slot when it would come less than YES_BEFORE_OKAY after the "yes"
 	for user in {u for u, c in utterances if c["use"] == "okay"}:
 		mine = [k for k, (u, _) in enumerate(utterances) if u == user]
 		utterances[mine[0]], utterances[mine[1]] = sorted((utterances[k] for k in mine),
 			key=lambda uc: uc[1]["use"] != "yes")
+		yes_at, okay_at = mine
+		if slots[okay_at] - slots[yes_at] < YES_BEFORE_OKAY:
+			later = next((k for k in range(len(slots)) if slots[k] - slots[yes_at] >= YES_BEFORE_OKAY
+				and utterances[k][1]["use"] == "phrase"), None)
+			if later is None:
+				raise ValueError(f"no slot {YES_BEFORE_OKAY}s after the yes of {user} for its okay")
+			utterances[okay_at], utterances[later] = utterances[later], utterances[okay_at]
 	windows = []
 	for start, (user, clip) in zip(slots, utterances, strict=True):
 		windows.append({"speaker": user, "start": t0 + start, "end": t0 + start + clip["seconds"] + LOOP_GAP,
