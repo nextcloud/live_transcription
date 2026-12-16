@@ -1439,9 +1439,11 @@ class SpreedClient:
 			await self.release_peer_connection(spkr_sid, pc)
 			return
 
-		# Wait for the ICE gathering in setLocalDescription(), up to 5 s when a STUN
-		# server does not answer, in a task. The remote description is set by now,
-		# thus a candidate that the speaker trickles meanwhile reaches the ICE transport.
+		# The rest runs in a task to not block the signaling monitor, because setLocalDescription()
+		# waits for ICE gathering, up to 5 s when a STUN server does not answer.
+		# Everything above stays in the loop, because setRemoteDescription() creates the
+		# transceivers. A candidate that the speaker trickles before that point would find
+		# no transceiver, and aiortc drops it silently.
 		t = asyncio.create_task(self.send_answer(pc, spkr_sid, message, answer))
 		self._answer_tasks.add(t)
 		t.add_done_callback(self._answer_tasks.discard)

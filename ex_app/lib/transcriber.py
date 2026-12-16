@@ -104,8 +104,10 @@ class Transcriber:
 				await asrcon.close()
 
 	async def __await_config_ack(self, language: str) -> str:
-		"""Read replies until the reply to a config message, raise if it does not report success,
-		and return its text: the words since the last final, which the server ends with the switch.
+		"""Read replies until the reply to a config message, and raise if it does not report success.
+
+		Return the text of the reply. The server ends the utterance in progress when the language
+		changes, and the text holds its words since the last final.
 
 		Replies to audio frames that are already sent can arrive first, so skip up
 		to MAX_CONNECT_TRIES of them. Parse each reply as JSON, because a partial
@@ -216,8 +218,8 @@ class Transcriber:
 					}
 				})
 			)
-			# The server ends the utterance in progress with the switch. Its words are in the old
-			# language, thus queue them before self.__language changes.
+			# The words of the ended utterance are in the old language, so queue them before
+			# self.__language changes.
 			if message := await self.__await_config_ack(language):
 				self.__queue_transcript(message, is_final=True)
 			LOGGER.debug("ASR language switched to %s successfully", LANGUAGE_MAP[language].name, extra={
