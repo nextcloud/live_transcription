@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## Unreleased
+## 3.0.0 - 2026-12-17
 
 ### Added
 - replace Vosk with sherpa-onnx and the multilingual nemotron-3.5-asr-streaming-0.6b model, one model for every language, with punctuation and capitalisation @kyteinsky
@@ -22,18 +22,33 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - LT_ASR_DISABLE_VAD, LT_ASR_VAD_THRESHOLD, LT_ASR_VAD_MIN_SILENCE, LT_ASR_MODEL_DIR, LT_ASR_VAD_MODEL and LT_LOG_LEVEL settings @kyteinsky
 
 ### Changed
+- video tracks are declined instead of decoded ([#103](https://github.com/nextcloud/live_transcription/pull/103)) @bakiburakogun
 - BREAKING: LT_VOSK_SERVER_URL and LT_DISABLE_INTERNAL_VOSK are renamed to LT_ASR_SERVER_URL and LT_DISABLE_INTERNAL_ASR. The old names still work when the new ones are unset, with a deprecation warning, and will be removed in the next major release @kyteinsky
 - BREAKING: ar_TN, br, ca, eo, fa, kk, te, tg and uz are no longer offered, because the model does not transcribe them. A room set to one of them now uses automatic detection @kyteinsky
 - LT_MAX_WORKERS defaults to the CPU core count, and a higher value logs a warning @kyteinsky
 - the app sends 320 ms of audio per message, the model's chunk size @kyteinsky
 - the healthcheck checks that the ASR server process is alive @kyteinsky
+- the ASR server's reply to a config message may carry the words in progress in "text". An external ASR server that leaves it out loses those words on a language change @kyteinsky
 
 ### Fixed
+- use the public Nextcloud URL in the hello message to the HPB ([#108](https://github.com/nextcloud/live_transcription/pull/108)) @kyteinsky
+- translations of one transcript into several languages could overwrite each other ([#104](https://github.com/nextcloud/live_transcription/pull/104)) @bakiburakogun
+- a speaker could get no transcripts when two participant updates arrived in quick succession ([#94](https://github.com/nextcloud/live_transcription/pull/94)) @bakiburakogun
+- the room stopped handling signaling messages after a participant's name, type or permissions changed ([#116](https://github.com/nextcloud/live_transcription/pull/116)) @bakiburakogun
+- a room in a language the translation provider does not offer switched the translations of every room to automatic detection until a restart ([#107](https://github.com/nextcloud/live_transcription/pull/107)) @bakiburakogun
 - replies from the ASR server arrived one audio chunk late, because the config reply was never read @kyteinsky
 - a partial transcript containing the word "success" failed a language switch @kyteinsky
 - wss:// ASR server URLs always failed to connect @kyteinsky
 - the server waited forever for a mistyped LT_ASR_VAD_MODEL path @kyteinsky
 - a speaker who talked again after a pause of a few seconds often lost the first words, because each endpoint reset the model's state @kyteinsky
+- the last words of a speaker were lost when their transcriber stopped @kyteinsky
+- a language change that failed for one speaker left the room in the old language for speakers who joined later @kyteinsky
+- the call got no more transcripts after the ASR server restarted or a speaker's connection to it was cut, and the app's memory kept growing @kyteinsky
+- a failed WebRTC negotiation stopped the room from handling signaling messages, and failed or renegotiated peer connections were not released @kyteinsky
+- listeners got no more captions after five transcript send timeouts @kyteinsky
+- a short word after a pause, such as a "yes", came out only when the speaker talked again @kyteinsky
+- the words in progress were lost when the room language changed @kyteinsky
+- when several speakers joined at once, each one's transcription started up to 5 s after the previous one if a STUN server did not answer @kyteinsky
 
 
 ## 2.1.3 - 2026-08-19
