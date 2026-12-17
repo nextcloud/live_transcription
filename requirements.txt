@@ -15,5 +15,5 @@ supervisor @ git+https://github.com/Supervisor/supervisor.git@7b4190831a5162f5b2
 uvicorn
 # The CPU and the CUDA image both install this version. Keep the exact pin: the
 # CUDA image builds its wheel URL from it.
-sherpa-onnx==2.0.3
+sherpa-onnx==2.0.4
 websockets
