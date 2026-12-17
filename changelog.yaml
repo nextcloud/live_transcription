@@ -62,6 +62,10 @@ entries:
       issue_number:
   - name: Changed
     items:
+    - text: video tracks are declined instead of decoded
+      authors:
+      - bakiburakogun
+      issue_number: 103
     - text: 'BREAKING: LT_VOSK_SERVER_URL and LT_DISABLE_INTERNAL_VOSK are renamed to LT_ASR_SERVER_URL and LT_DISABLE_INTERNAL_ASR. The old names still work when the new ones are unset, with a deprecation warning, and will be removed in the next major release'
       authors:
       - kyteinsky
@@ -82,8 +86,32 @@ entries:
       authors:
       - kyteinsky
       issue_number:
+    - text: the ASR server's reply to a config message may carry the words in progress in "text". An external ASR server that leaves it out loses those words on a language change
+      authors:
+      - kyteinsky
+      issue_number:
   - name: Fixed
     items:
+    - text: use the public Nextcloud URL in the hello message to the HPB
+      authors:
+      - kyteinsky
+      issue_number: 108
+    - text: translations of one transcript into several languages could overwrite each other
+      authors:
+      - bakiburakogun
+      issue_number: 104
+    - text: a speaker could get no transcripts when two participant updates arrived in quick succession
+      authors:
+      - bakiburakogun
+      issue_number: 94
+    - text: the room stopped handling signaling messages after a participant's name, type or permissions changed
+      authors:
+      - bakiburakogun
+      issue_number: 116
+    - text: a room in a language the translation provider does not offer switched the translations of every room to automatic detection until a restart
+      authors:
+      - bakiburakogun
+      issue_number: 107
     - text: replies from the ASR server arrived one audio chunk late, because the config reply was never read
       authors:
       - kyteinsky
@@ -101,6 +129,38 @@ entries:
       - kyteinsky
       issue_number:
     - text: a speaker who talked again after a pause of a few seconds often lost the first words, because each endpoint reset the model's state
+      authors:
+      - kyteinsky
+      issue_number:
+    - text: the last words of a speaker were lost when their transcriber stopped
+      authors:
+      - kyteinsky
+      issue_number:
+    - text: a language change that failed for one speaker left the room in the old language for speakers who joined later
+      authors:
+      - kyteinsky
+      issue_number:
+    - text: the call got no more transcripts after the ASR server restarted or a speaker's connection to it was cut, and the app's memory kept growing
+      authors:
+      - kyteinsky
+      issue_number:
+    - text: a failed WebRTC negotiation stopped the room from handling signaling messages, and failed or renegotiated peer connections were not released
+      authors:
+      - kyteinsky
+      issue_number:
+    - text: listeners got no more captions after five transcript send timeouts
+      authors:
+      - kyteinsky
+      issue_number:
+    - text: a short word after a pause, such as a "yes", came out only when the speaker talked again
+      authors:
+      - kyteinsky
+      issue_number:
+    - text: the words in progress were lost when the room language changed
+      authors:
+      - kyteinsky
+      issue_number:
+    - text: when several speakers joined at once, each one's transcription started up to 5 s after the previous one if a STUN server did not answer
       authors:
       - kyteinsky
       issue_number:
