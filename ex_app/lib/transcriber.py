@@ -103,8 +103,11 @@ class Transcriber:
 			with suppress(Exception):
 				await asrcon.close()
 
-	async def __await_config_ack(self, language: str) -> None:
+	async def __await_config_ack(self, language: str) -> str:
 		"""Read replies until the reply to a config message, and raise if it does not report success.
+
+		Return the text of the reply. The server ends the utterance in progress when the language
+		changes, and the text holds its words since the last final.
 
 		Replies to audio frames that are already sent can arrive first, so skip up
 		to MAX_CONNECT_TRIES of them. Parse each reply as JSON, because a partial
@@ -127,7 +130,7 @@ class Transcriber:
 			})
 			if not json_res["success"]:
 				raise ASRException(f"ASR server rejected the configuration for language {language!r}")
-			return
+			return json_res.get("text", "")
 		LOGGER.error(
 			"Max received messages limit reached while waiting for ASR server response. "
 			"Expected 'success' in response from ASR server after a config message.",
@@ -215,7 +218,10 @@ class Transcriber:
 					}
 				})
 			)
-			await self.__await_config_ack(language)
+			# The words of the ended utterance are in the old language, so queue them before
+			# self.__language changes.
+			if message := await self.__await_config_ack(language):
+				self.__queue_transcript(message, is_final=True)
 			LOGGER.debug("ASR language switched to %s successfully", LANGUAGE_MAP[language].name, extra={
 				"language": language,
 				"session_id": self.__session_id,

@@ -10,11 +10,15 @@ for falls back to automatic detection, and ``eof`` is the only other control
 message:
 
     C->S  {"config": {"language": "en", "sample_rate": 48000}}
-    S->C  {"success": true}
+    S->C  {"success": true[, "text": "..."]}
     C->S  <binary s16le mono PCM>
     S->C  exactly one of {"partial": "..."} | {"text": "..."}
     C->S  {"eof": 1}
     S->C  {"text": "..."}                         then the connection closes
+
+A config message on a connection that already sent audio ends the utterance
+in progress, and the reply carries its words since the last final in "text",
+the same as the reply to eof.
 
 The server must send exactly one reply for each binary frame, because the
 client waits for that reply before it sends the next frame. A text message
@@ -120,12 +124,21 @@ EARLY_FINAL_SECONDS = 10.0
 # and only re-reading the text grew, from 0.1 ms to 0.4 ms per chunk.
 MAX_UTTERANCE_SECONDS = 600.0
 
-# Seconds of decoded audio without a new token after which the endpoint that a
-# kept stream inherits counts again. It is audio and not wall-clock time, so a
-# slower CPU does not shorten it. The value is sherpa-onnx's default for rule 1,
-# which ends an utterance without tokens on a fresh stream, so a kept stream
-# behaves the same. See Session.__collect.
+# Seconds of decoded audio without a new token after which an endpoint that a
+# kept stream inherited counts again, see Session.__collect. The count is audio
+# and not wall-clock time, so a slower CPU does not shorten it. The value is the
+# default of sherpa-onnx rule 1, which ends an utterance without tokens on a
+# fresh stream, so a kept stream behaves the same way.
 NO_TOKEN_SECONDS = 2.4
+
+# Chunks that are decoded after a counted endpoint before the VAD gate takes over
+# again. Rule 2 counts an endpoint 1.2 s after the last token. A word that starts
+# in that pause, such as a "yes" 0.5 s after a sentence, can be in the stream at
+# the endpoint before its token is out, because the encoder only encodes a chunk
+# once part of the next chunk has arrived. Without this chunk the VAD found the
+# next chunk silent and kept it out of the stream, and the word came out only
+# when the speaker talked again.
+POST_SPEECH_CHUNKS = 1
 
 # Tokens that end a sentence: includes the CJK (Chinese, Japanese, Korean) full stop,
 # fullwidth ? and !, the Devanagari danda and the Arabic question mark.
@@ -467,24 +480,31 @@ class Session:
 		self.__lanes = lanes
 		self.__vad_model = vad_model
 		self.__stream: sherpa_onnx.OnlineStream | None = None
-		# The VAD keeps speech and silence state, so each speaker needs one.
-		# it can be disabled when vad_model is None
+		# The VAD keeps speech and silence state, so each speaker needs its own. It
+		# is None without vad_model or at a sample rate it cannot take, and then the
+		# gate lets every chunk through.
 		self.__vad: sherpa_onnx.VoiceActivityDetector | None = None
 		self.__vad_tail = np.empty(0, dtype=np.float32)
 		self.__vad_decimator: Decimator | None = None
-		# True after an endpoint, until the next decode. Only then is it safe to
-		# drop silent audio.
+		# True from a counted endpoint until a decoded chunk opens the next
+		# utterance. The gate drops silent chunks only in that time.
 		self.__between_utterances = True
+		# The post-speech chunks still to decode, see POST_SPEECH_CHUNKS.
+		self.__post_speech = 0
+		# True when __ingest has fed a post-speech chunk that __collect has not read yet.
+		self.__post_speech_chunk = False
 		# Audio kept while the gate is closed, to replay before the first
 		# decoded chunk. silero triggers only after approximately 1.5 windows of
 		# speech, so the chunk that opens the gate starts in a word. The trigger
 		# can come two chunks after the speech starts.
 		self.__pre_speech: deque[np.ndarray] = deque(maxlen=PRE_SPEECH_CHUNKS)
-		# Tokens of the current utterance already sent in an early final
+		# Tokens of the stream that a final already sent. The next final starts
+		# after them.
 		self.__sent_tokens = 0
-		# The seconds of audio since the last final
+		# Seconds of audio fed to the stream since the last final.
 		self.__since_final = 0.0
-		# Seconds of audio decoded since the stream was created or reset (cache dropped).
+		# Seconds of audio fed to the stream since it was created, or since reset()
+		# set its encoder caches and decoder state back to their initial values.
 		self.__since_reset = 0.0
 		self.__language = DETECT_LANGUAGE
 		self.__sample_rate = 48000
@@ -506,6 +526,8 @@ class Session:
 		self.__stream = self.__create_stream()
 		self.__vad_tail = np.empty(0, dtype=np.float32)
 		self.__between_utterances = True
+		self.__post_speech = 0
+		self.__post_speech_chunk = False
 		self.__pre_speech.clear()
 		self.__sent_tokens = 0
 		self.__since_final = 0.0
@@ -532,7 +554,13 @@ class Session:
 		else:
 			self.__vad.reset()
 
-	async def set_language(self, requested: str, sample_rate: int | None) -> None:
+	async def set_language(self, requested: str, sample_rate: int | None) -> str:
+		"""Switch the language and the sample rate, and return the text since the last final.
+
+		Both changes need a new stream. The new stream would lose the words that the old
+		stream decoded but did not send in a final yet, so finalise the old stream first and
+		return its words.
+		"""
 		language = supported_language(requested)
 		if language != requested:
 			LOGGER.info(
@@ -540,6 +568,10 @@ class Session:
 				requested,
 				extra={"tag": "asr"},
 			)
+
+		# Finalise before the sample rate changes, because __finalise feeds silence
+		# at the current rate.
+		text = (await self.__run_on_lane(self.__finalise)).strip()
 
 		if sample_rate is not None:
 			rate = sample_rate
@@ -556,8 +588,7 @@ class Session:
 			self.__sample_rate = rate
 
 		self.__language = language
-		# A new stream uses the new prompt from the next chunk, and discards the
-		# buffered audio of the previous language.
+		# A new stream uses the new prompt from the next chunk.
 		await self.__run_on_lane(self.__reset_stream)
 		LOGGER.info(
 			"Language set to %s (prompt %s) at %d Hz",
@@ -566,6 +597,7 @@ class Session:
 			self.__sample_rate,
 			extra={"tag": "asr"},
 		)
+		return text
 
 	def __has_speech(self, pcm: np.ndarray) -> bool:
 		"""Gate on the VAD, which only accepts exact 512-sample windows."""
@@ -594,14 +626,18 @@ class Session:
 
 		# The endpoint rules count only decoded frames, so an open utterance must
 		# also be decoded during a pause, or it does not end and its final is not
-		# sent. Drop silence only after an endpoint. Audio given to the stream
-		# but not decoded only makes a backlog, which is then decoded at the
-		# next word.
-		if self.__between_utterances and not self.__has_speech(pcm):
+		# sent. Thus the gate drops silent chunks only between utterances, and only
+		# after the post-speech chunks. Audio given to the stream but not decoded
+		# would only build a backlog, which would then be decoded at the next word.
+		if self.__post_speech > 0:
+			self.__post_speech -= 1
+			self.__post_speech_chunk = True
+		elif self.__between_utterances and not self.__has_speech(pcm):
 			self.__pre_speech.append(pcm)
 			return None
 
-		# include upto PRE_SPEECH_CHUNKS (4) look-back chunks, they're only included once per speech span
+		# Replay the look-back chunks that the gate kept, before this chunk. The loop
+		# empties the queue, so each chunk is replayed once.
 		while self.__pre_speech:
 			replay = self.__pre_speech.popleft()
 			self.__since_final += replay.size / self.__sample_rate
@@ -624,25 +660,33 @@ class Session:
 		# homophone replacer is configured.
 		tokens = self.__recognizer.get_result_all(self.__stream).tokens
 
+		# After a counted endpoint is_endpoint() stays true. On a post-speech chunk
+		# without a new token, the stale_endpoint check below would ignore that
+		# endpoint and set __between_utterances to False, and the following chunks
+		# would be decoded without the VAD until NO_TOKEN_SECONDS had passed. Returning
+		# here keeps __between_utterances True, so the VAD decides about the next
+		# chunk. The post-speech chunk also does not count towards NO_TOKEN_SECONDS.
+		post_speech, self.__post_speech_chunk = self.__post_speech_chunk, False
+		if post_speech and len(tokens) == self.__sent_tokens:
+			self.__since_final = 0.0
+			return "", False
+
 		# A kept stream inherits is_endpoint() from the previous utterance, because
 		# sherpa-onnx counts the silence after the last token, and only a new token
-		# or reset() sets that count back to zero.
-		#
-		# If a new phrase after silence is short, the first decoded chunk has no token yet,
-		# because the encoder only encodes a chunk once part of the next chunk has arrived
-		# due to difference in chunk size of the encoder and what the model expects (320 ms).
-		# Counting this stale endpoint there sent the next chunk through the VAD gate,
-		# i.e. control switched from sherpa to VAD.
-		# The phrase had already ended, so the VAD kept that chunk out of the stream,
-		# and the phrase's token only came when the speaker talked again.
-		# So an endpoint counts (for us) only after new text, or after NO_TOKEN_SECONDS
-		# of decoded audio without any.
+		# or reset() sets that count back to zero. The first decoded chunk of a short
+		# phrase after silence has no token yet, because the encoder only encodes a
+		# chunk once part of the next chunk has arrived. Counting the inherited
+		# endpoint there handed the next chunk to the VAD gate. The phrase had already
+		# ended, so the VAD kept that chunk out of the stream, and the phrase came out
+		# only when the speaker talked again. Thus an endpoint counts only after new
+		# text, or after NO_TOKEN_SECONDS of decoded audio without any.
 		stale_endpoint = len(tokens) == self.__sent_tokens and self.__since_final < NO_TOKEN_SECONDS
 
 		if self.__recognizer.is_endpoint(self.__stream) and not stale_endpoint:
 			text = "".join(tokens[self.__sent_tokens:])
-			# Rule 3 (MAX_UTTERANCE_SECONDS) only forces an endpoint; this branch is the one that resets.
-			# It must stay below MAX_UTTERANCE_SECONDS, or rule 3 would fire on every chunk without a reset.
+			# Rule 3 (MAX_UTTERANCE_SECONDS) only forces an endpoint, and this branch does
+			# the reset. CONTEXT_RESET_SECONDS must stay below MAX_UTTERANCE_SECONDS, or
+			# rule 3 would fire on every chunk without a reset.
 			if self.__since_reset >= CONTEXT_RESET_SECONDS:
 				# reset() and not a new stream, because reset() keeps the feature extractor.
 				self.__recognizer.reset(self.__stream)
@@ -653,6 +697,7 @@ class Session:
 				self.__sent_tokens = len(tokens)
 			self.__between_utterances = True
 			self.__since_final = 0.0
+			self.__post_speech = POST_SPEECH_CHUNKS
 			return text, True
 
 		self.__between_utterances = False
@@ -799,10 +844,12 @@ async def handle_control(websocket: ws.ServerConnection, session: Session, messa
 			await reject(websocket, str(e), message)
 			return Connection.KEEP_OPEN
 		if language is not None or sample_rate is not None:
-			await session.set_language(language if language is not None else session.language, sample_rate)
+			text = await session.set_language(language if language is not None else session.language, sample_rate)
+		else:
+			text = ""
 		# An unsupported language changes to automatic detection, so a valid
 		# config message always succeeds.
-		await websocket.send(json.dumps({"success": True}))
+		await websocket.send(json.dumps({"success": True, **({"text": text} if text else {})}))
 		return Connection.KEEP_OPEN
 
 	if request.get("eof") == 1:

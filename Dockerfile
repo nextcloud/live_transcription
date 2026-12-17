@@ -9,9 +9,7 @@ ARG BASE_IMAGE=debian:${DEBIAN_VERSION}-slim
 # The CUDA execution provider links against cuDNN, and only the `cudnn-` image
 # tags have libcudnn.so.9. CUDA 12.8 is the oldest runtime with all the
 # libcudart symbols that the CUDA wheel's onnxruntime CUDA provider uses (12.4
-# to 12.6 do not have cudaLibraryLoadData and three others). The 1.13.8 and
-# 2.0.3 wheels ship the same libonnxruntime_providers_cuda.so. With an older
-# runtime, the server silently uses the CPU.
+# to 12.6 do not have cudaLibraryLoadData and three others).
 ARG CUDA_RUNTIME_IMAGE=nvidia/cuda:${CUDA_VERSION}-cudnn-runtime-ubuntu${UBUNTU_VERSION}
 
 # ============================================================

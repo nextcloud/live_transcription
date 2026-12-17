@@ -30,7 +30,7 @@ blocks on a reply after every frame:
 
 ```
 C->S  {"config": {"language": "en", "sample_rate": 48000}}
-S->C  {"success": true}
+S->C  {"success": true}  or  {"success": true, "text": "..."}
 C->S  <binary s16le mono PCM>
 S->C  {"partial": "..."}  or  {"text": "..."}     one, per frame
 C->S  {"eof": 1}
@@ -41,6 +41,10 @@ S->C  {"text": "..."}
 also after 10 s of speech without one, in which case it carries the words decided so
 far and the next partials continue from there.
 `{"partial": ...}` is interim text that follows the last final.
+The client sends a config message again when the room's language changes. The server
+then ends the utterance in progress, as it does on `eof`, and the reply carries its
+words since the last final in `text`. The client sends them as a final in the old
+language. A server that leaves `text` out loses those words, and works otherwise.
 
 See [doc/speech_recognition.md](doc/speech_recognition.md) for the speech recognition engine, sizing and image variants.
 
